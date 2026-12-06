@@ -3,6 +3,8 @@
 """Validated runtime settings and pairing. Never prints credentials."""
 from __future__ import print_function
 import base64,json,os,re,subprocess,sys
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import lumax_link
 ROOT='/var/lib/webosbrew/lumahome'
 def write(name,value):
     path=ROOT+'/'+name+'.json';tmp=path+'.tmp'
@@ -28,6 +30,10 @@ def main():
             value=int(value)
         elif not isinstance(value,(int,float)) or not rule[0]<=value<=rule[1]:raise ValueError('Invalid timing')
         current[key]=value
+    if 'link' in data:
+        # Only LumaX sends this, through the TV's own paired LG control channel (docs/direct-link.md).
+        lumax_link.save(data['link'])
+        if data['link'] is None:current['lumax_enabled']=False
     write('runtime',current)
     if data.get('tv_id'):
         try:conn=json.load(open(ROOT+'/connection.json'))

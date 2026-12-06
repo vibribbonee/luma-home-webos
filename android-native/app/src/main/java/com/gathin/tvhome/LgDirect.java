@@ -124,6 +124,104 @@ final class LgDirect {
                 (body, error) -> done.accept(body == null ? null : body.optString("appId")));
     }
 
+    /** Opens Luma's quick panel (Room controls) over whatever the TV shows. */
+    void openQuickPanel(Done done) {
+        request("system.launcher/launch", json("id", LumaLink.OVERLAY,
+                "params", json("quick", true, "toggle", false)), done);
+    }
+
+    /** A key the remote channel cannot express (long-press OK, close), delivered to the open quick panel. */
+    void overlayKey(String key, Done done) {
+        request("system.launcher/launch", json("id", LumaLink.OVERLAY, "params", json("remote_key", key)), done);
+    }
+
+    // ---- What the TV shows, live --------------------------------------------------------------------
+
+    private final Object watchLock = new Object();
+    private Consumer<String> watcher;
+    private WebSocket watchSocket;
+    private long watchBackoff = 2000;
+    private volatile String foreground;
+
+    /** The app or input in front on the TV as last reported, or null while unknown. */
+    String foreground() { return foreground; }
+
+    /** Keeps a socket open that reports every change of the app or input in front (com.webos.app.hdmi2, an LG
+     *  app, the Luma overlay). Reconnects by itself, finding the TV again after an address change. Only for an
+     *  already-paired TV: watching never shows the pairing prompt. Updates arrive on the UI thread. */
+    void watchForeground(Consumer<String> listener) {
+        synchronized (watchLock) {
+            boolean start = watcher == null;
+            watcher = listener;
+            if (start) { watchBackoff = 2000; worker.execute(this::openWatch); }
+        }
+    }
+
+    void stopWatching() {
+        synchronized (watchLock) {
+            watcher = null;
+            if (watchSocket != null) watchSocket.disconnect();
+            watchSocket = null;
+        }
+        main.removeCallbacks(rewatch);
+        foreground = null;
+    }
+
+    private final Runnable rewatch = () -> worker.execute(this::openWatch);
+
+    private void openWatch() {
+        synchronized (watchLock) {
+            if (watcher == null || (watchSocket != null && watchSocket.isOpen())) return;
+        }
+        if (!enabled() || !paired()) { scheduleRewatch(); return; }
+        for (Target target : candidates()) {
+            try {
+                boolean wss = !"ws".equals(prefs.getString("scheme", "wss"));
+                LinkedBlockingQueue<JSONObject> inbox = new LinkedBlockingQueue<>();
+                WebSocket ws = socket(target, wss, inbox);
+                ws.setPingInterval(30_000);   // notice a TV that went away instead of waiting forever
+                ws.addListener(new WebSocketAdapter() {
+                    @Override public void onTextMessage(WebSocket socket, String text) {
+                        JSONObject message = LumaLink.parse(text);
+                        if (message == null || !"fg".equals(message.optString("id"))) return;
+                        JSONObject body = message.optJSONObject("payload");
+                        String app = body == null ? "" : body.optString("appId");
+                        if (app.isEmpty()) return;
+                        foreground = app;
+                        main.post(() -> { Consumer<String> to = watcher; if (to != null) to.accept(app); });
+                    }
+                    @Override public void onDisconnected(WebSocket socket, com.neovisionaries.ws.client.WebSocketFrame a,
+                                                         com.neovisionaries.ws.client.WebSocketFrame b, boolean byServer) {
+                        foreground = null;
+                        scheduleRewatch();
+                    }
+                });
+                ws.connect();
+                if (wss) checkPin(target, ws);
+                register(ws, inbox, true);
+                remember(target);
+                ws.sendText(json("id", "fg", "type", "subscribe",
+                        "uri", "ssap://com.webos.applicationManager/getForegroundAppInfo").toString());
+                synchronized (watchLock) {
+                    if (watcher == null) { ws.disconnect(); return; }
+                    watchSocket = ws;
+                }
+                watchBackoff = 2000;
+                return;
+            } catch (Exception e) {
+                Log.d(TAG, "watch via " + target.host + " failed: " + e);
+            }
+        }
+        scheduleRewatch();
+    }
+
+    private void scheduleRewatch() {
+        synchronized (watchLock) { if (watcher == null) return; }
+        main.removeCallbacks(rewatch);
+        main.postDelayed(rewatch, watchBackoff);
+        watchBackoff = Math.min(watchBackoff * 2, 60_000);
+    }
+
     /** Same rule Home Assistant uses: forward remote keys only while the TV clearly shows something
      *  other than the Streamer's own HDMI input or Luma's overlay. */
     static boolean nativeTarget(String appId, int streamerPort) {

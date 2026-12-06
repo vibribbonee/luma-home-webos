@@ -9,6 +9,7 @@
  function open(event){
   var incoming=launchParameters(event);if(incoming.parameters)incoming=incoming.parameters;
   if(incoming.configure){var config=incoming.configure;LumaRuntime.setup().then(function(){return LumaRuntime.configure(config);}).then(function(){Luma.hide();}).catch(function(){});return;}
+  if(incoming.remote_key){if(window.lumaQuickRemoteKey)window.lumaQuickRemoteKey(String(incoming.remote_key));else Luma.hide();return;}
   if(incoming.announcement){window.startLumaAnnouncement(incoming.announcement);activate();return;}
   if(incoming.notification){notification(incoming.notification);return;}
   if(incoming.voice){if(incoming.voice.phase==='starting'&&window.cancelLumaAnnouncement)window.cancelLumaAnnouncement(true);if(!window.lumaCameraOpen)$('camera').hidden=true;if(window.startLumaVoice(incoming.voice)!==false)activate();return;}

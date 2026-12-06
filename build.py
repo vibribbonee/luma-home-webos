@@ -47,6 +47,13 @@ if __name__=='__main__':
     for path in (ROOT/'tools').glob('*'):
         if path.suffix in ('.sh','.py','.js'):shutil.copy2(path,runtime/path.name)
     shutil.copytree(ROOT/'vendor/ws',runtime/'vendor/ws',dirs_exist_ok=True)
+    # The TV reinstalls its root helpers whenever this changes (runtime.js / setup.sh), so every update
+    # that touches a helper reaches the TV; no hand-kept version number to forget.
+    import hashlib
+    digest=hashlib.sha256()
+    for path in sorted(p for p in runtime.rglob('*') if packaged_file(p, runtime) and p.name!='STAMP'):
+        digest.update(str(path.relative_to(runtime)).encode()+b'\0'+path.read_bytes())
+    (runtime/'STAMP').write_text(digest.hexdigest()[:16]+'\n')
     for name in ('runtime.js','lights.js','lights.css','navigation.js','navigation.css'):
         shutil.copy2(ROOT/'src/com.spinoff.lumahome'/name,ROOT/'src/com.spinoff.lumahome.overlay'/name)
     (ROOT/'src/com.spinoff.lumahome.overlay/common.js').write_bytes((ROOT/'src/com.spinoff.lumahome/common.js').read_bytes())

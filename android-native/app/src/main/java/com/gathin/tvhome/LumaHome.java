@@ -255,6 +255,7 @@ final class LumaHome {
     }
 
     private int streamerPort() {
+        if (directLinked()) return LumaLink.get(activity).input();
         JSONObject shared = sharedSettings();
         return shared.optBoolean("lumax_enabled") ? shared.optInt("lumax_input", 1) : preferences.optInt("input", 1);
     }
@@ -403,22 +404,6 @@ final class LumaHome {
                 "service_data", service), result -> { if (result == null) message("The LG could not open this tile."); });
     }
 
-    /** HDMI and LG app tiles go to the TV itself, so they keep working while Home Assistant is down. */
-    private void directControl() {
-        LgDirect lg = LgDirect.get(activity);
-        List<String> options = new ArrayList<>();
-        options.add(lg.enabled() ? "Turn off (use Home Assistant only)" : "Turn on");
-        if (lg.enabled()) options.add(lg.paired() ? "Pair again" : "Pair now (shows a prompt on the TV)");
-        LumaPanel.dialog(activity).setTitle("LG TV direct control: HDMI and LG apps without Home Assistant")
-                .setItems(options.toArray(new String[0]), (d, which) -> {
-                    if (which == 0) { lg.setEnabled(!lg.enabled()); showSettings(); return; }
-                    lg.forget();
-                    message("Allow LumaX on the TV when the prompt appears.");
-                    lg.request("system/getSystemInfo", new JSONObject(), (ok, error) ->
-                            message(ok ? "LumaX is paired with the LG TV." : error));
-                }).show();
-    }
-
     private void reloadArtwork() { tileSignature = null; buildTiles(true); }
 
     private void showSidePanel(AlertDialog.Builder builder) {
@@ -430,110 +415,224 @@ final class LumaHome {
         if (dialog.getListView() != null) dialog.getListView().setSelector(R.drawable.luma_panel_focus);
     }
 
+    /** One settings row: what it says and what it does. Rows are built per visit, so hidden rows can never
+     *  shift another row's action. */
+    private static final class Row {
+        final String label; final Runnable action;
+        Row(String label, Runnable action) { this.label = label; this.action = action; }
+    }
+
+    private void showRows(String title, List<Row> rows, Runnable back) {
+        String[] labels = new String[rows.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = rows.get(i).label;
+        AlertDialog.Builder builder = LumaPanel.dialog(activity).setTitle(title)
+                .setItems(labels, (dialog, which) -> rows.get(which).action.run());
+        if (back != null) builder.setNegativeButton("Back", (dialog, button) -> back.run());
+        else builder.setNegativeButton("Close", null);
+        showSidePanel(builder);
+    }
+
+    private static String onOff(boolean on) { return on ? "On" : "Off"; }
+
     void showSettings() {
+        LumaLink link = LumaLink.get(activity);
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("LG TV · " + lgStatus(link), this::showLgSettings));
+        rows.add(new Row("Home Assistant · " + (socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
+                : preferences.optString("url").isEmpty() ? "Not set up" : "Not connected"), this::showHomeAssistantSettings));
+        rows.add(new Row("Remote and assistant", this::showRemoteSettings));
+        rows.add(new Row(activity.getString(R.string.lumax_hidden_apps), this::showHiddenApps));
+        rows.add(new Row("Android Home app", () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
+        LumaUpdate.Release pending = update.available();
+        rows.add(new Row(pending == null ? "Software update · Check now" : "Software update · Install " + pending.version, this::softwareUpdate));
+        showRows("Settings", rows, null);
+    }
+
+    private String lgStatus(LumaLink link) {
+        LgDirect lg = LgDirect.get(activity);
+        if (link.linked() && lg.paired()) return "Linked with " + link.tvName() + " (HDMI " + link.input() + ")";
+        if (paired() && !config.optBoolean("streamer_only")) return "Through Home Assistant";
+        return "Not linked";
+    }
+
+    /** Settings the TV applies (Luma Home runtime): straight to the TV when linked, else through Home Assistant. */
+    private boolean directLinked() { return LumaLink.get(activity).linked() && LgDirect.get(activity).paired(); }
+
+    private boolean tvSettingsAvailable() { return directLinked() || (paired() && !config.optBoolean("streamer_only")); }
+
+    private void showLgSettings() {
+        LumaLink link = LumaLink.get(activity);
+        boolean linked = directLinked();
+        boolean lgNavigation = cache.getBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, false);
+        List<Row> rows = new ArrayList<>();
+        if (!linked) {
+            rows.add(new Row("Link with the LG TV", this::linkTv));
+        } else {
+            rows.add(new Row("Linked with " + link.tvName() + " on HDMI " + link.input()
+                    + (link.tvHasLuma() ? "" : " · Luma Home not found on the TV"), this::explainLink));
+            boolean tapOpensHome = link.homeSwap();
+            rows.add(new Row(tapOpensHome ? "Tap Home: launcher · Hold Home: Room controls" : "Tap Home: Room controls · Hold Home: launcher", () -> {
+                link.setHomeSwap(!tapOpensHome, false);
+                showLgSettings();
+            }));
+        }
+        if (!linked && tvSettingsAvailable() && sharedSettings().optBoolean("lumax_enabled")) {
+            boolean tapOpensHome = sharedSettings().optBoolean("home_swap", true);
+            rows.add(new Row(tapOpensHome ? "Tap Home: launcher · Hold Home: Room controls" : "Tap Home: Room controls · Hold Home: launcher",
+                    () -> saveLgSetting("home_swap", !tapOpensHome, this::showLgSettings)));
+        }
+        if (linked || tvSettingsAvailable()) {
+            rows.add(new Row("Google remote in LG apps and inputs · " + onOff(lgNavigation), () -> {
+                cache.edit().putBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, !lgNavigation).apply();
+                showLgSettings();
+            }));
+        }
+        if (tvSettingsAvailable() && !linked) {
+            rows.add(new Row("LG Input button · " + (sharedSettings().optBoolean("input_button_cycle") ? "Switch HDMI 1 / HDMI 2" : "LG input picker"),
+                    () -> saveLgSetting("input_button_cycle", !sharedSettings().optBoolean("input_button_cycle"), this::showLgSettings)));
+            rows.add(new Row("LG idle and no signal", this::showLgIdleSettings));
+        }
+        if (linked) {
+            rows.add(new Row("Link again (after moving HDMI port)", this::linkTv));
+            rows.add(new Row("Unlink the LG TV", this::unlinkTv));
+        }
+        showRows("LG TV", rows, this::showSettings);
+    }
+
+    private void explainLink() {
+        LumaLink link = LumaLink.get(activity);
+        String text = "LumaX and the TV talk to each other directly, without Home Assistant.\n\n"
+                + "Google remote: tap Home for LumaX, hold Home for Room controls on whatever the TV shows.\n"
+                + "LG remote: the same buttons, once Luma Home's Home button shortcut is on (Luma Home → Settings → System & voice).\n\n"
+                + (link.tvHasLuma() ? "" : "Luma Home was not found on the TV. Install it from the Homebrew Channel to use the LG remote with LumaX; "
+                + "HDMI switching, LG apps and the Google remote in LG screens already work.\n\n")
+                + cecAdvice();
+        LumaPanel.dialog(activity).setTitle("LG TV link").setMessage(text.trim())
+                .setPositiveButton("OK", (d, b) -> showLgSettings()).show();
+    }
+
+    /** Google TV puts the Streamer to sleep when the TV changes input; then the first Google remote press wakes it
+     *  and asks the TV to switch back before LumaX can run. Explain it when that setting is on. */
+    private String cecAdvice() {
+        int off = Settings.Global.getInt(activity.getContentResolver(), "hdmi_control_auto_device_off_enabled", -1);
+        if (off == 1) return "Tip: this Streamer goes to sleep when the TV switches to another input. The next Google remote press then wakes it and "
+                + "switches the TV back to it. To use the Google remote over other inputs, turn off \"Turn off device when TV is switched to another input\" "
+                + "in Google TV's Settings → System → Power & energy (or HDMI-CEC).";
+        return "";
+    }
+
+    private void linkTv() {
+        message("Linking… If the TV asks to allow LumaX, accept it with the LG remote.");
+        LumaLink.get(activity).link((ok, error) -> {
+            if (!active) return;
+            HomeKeyService.applyLink();
+            if (ok) {
+                message("Linked with the LG TV.");
+                if (!cache.getBoolean(LumaRemoteOverlay.ENABLED, false))
+                    message("Turn on Home button shortcuts under Remote and assistant to use Home over other inputs.");
+                buildTiles(true);
+            } else {
+                LumaPanel.dialog(activity).setTitle("Could not link").setMessage(error == null ? "The TV did not answer." : error)
+                        .setPositiveButton("OK", null).show();
+            }
+            showLgSettings();
+        });
+    }
+
+    private void unlinkTv() {
+        LumaPanel.dialog(activity).setTitle("Unlink the LG TV?")
+                .setMessage("LumaX and the TV will work on their own again. You can link them again any time.")
+                .setPositiveButton("Unlink", (d, b) -> LumaLink.get(activity).unlink((ok, error) -> {
+                    HomeKeyService.applyLink();
+                    message(ok ? "Unlinked." : "Unlinked here; the TV could not be reached, so unlink it there too.");
+                    if (active) { buildTiles(true); showLgSettings(); }
+                }))
+                .setNegativeButton("Cancel", (d, b) -> showLgSettings()).show();
+    }
+
+    private void showHomeAssistantSettings() {
+        boolean linkedToLg = paired() && !config.optBoolean("streamer_only");
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("Address · " + (preferences.optString("url").isEmpty() ? "Not set" : preferences.optString("url")), () -> {
+            if (preferences.optString("url").isEmpty()) findHomeAssistant();
+            else editAddress();
+        }));
+        rows.add(new Row("Find Home Assistant on the network", this::findHomeAssistant));
+        rows.add(new Row("Access token" + (preferences.optString("token").isEmpty() ? " · Not set" : " · Set"), () ->
+                edit("Access token", "", true, value -> {
+                    if (preferences.optString("url").isEmpty()) { message("Set the Home Assistant address first."); return; }
+                    if (!value.isEmpty() && update("token", value)) connect();
+                })));
+        rows.add(new Row("Luma Home room · " + (paired() ? config.optString("name", "Chosen") : "Not chosen"), this::chooseTv));
+        if (!directLinked()) {
+            rows.add(new Row("Streamer HDMI port · HDMI " + streamerPort(), () -> LumaPanel.dialog(activity).setTitle("Streamer HDMI port")
+                    .setItems(new String[]{"HDMI 1", "HDMI 2"}, (d, which) -> {
+                        if (update("input", which + 1) && socket.isReady()) connect();
+                        showHomeAssistantSettings();
+                    }).show()));
+        }
+        rows.add(new Row("Temperature sensor", () -> chooseSensor(0)));
+        rows.add(new Row("Humidity sensor", () -> chooseSensor(1)));
+        rows.add(new Row("Carbon dioxide sensor", () -> chooseSensor(2)));
+        rows.add(new Row("Room controls", this::configureControls));
+        rows.add(new Row("Assist reply speaker · " + (sharedSettings().optString("voice_reply_speaker").isEmpty() ? "Device audio" : "External speaker"),
+                this::chooseReplySpeaker));
+        if (linkedToLg) {
+            rows.add(new Row("Use reply speaker · " + ("always".equals(sharedSettings().optString("voice_reply_output")) ? "Always" : "Only when TV is off"), () ->
+                    saveLgSetting("voice_reply_output", "always".equals(sharedSettings().optString("voice_reply_output")) ? "tv_off" : "always",
+                            this::showHomeAssistantSettings)));
+        }
+        if (!preferences.optString("token").isEmpty()) {
+            rows.add(new Row("Disconnect Home Assistant", () -> {
+                socket.close();
+                main.removeCallbacksAndMessages(null);
+                clearTv();
+                update("token", "");
+                status = "Home Assistant disconnected";
+                showHomeAssistantSettings();
+            }));
+        }
+        showRows("Home Assistant", rows, this::showSettings);
+    }
+
+    private void showRemoteSettings() {
         boolean homeShortcut = cache.getBoolean(LumaRemoteOverlay.ENABLED, false);
         boolean reverseLightKeys = LumaRoomControls.reverseLightKeys(activity, sharedSettings());
         boolean redirectGoogleHome = cache.getBoolean(HomeKeyService.REDIRECT_GOOGLE_HOME, true);
-        boolean lgNavigation = cache.getBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, false);
-        List<String> rows = new ArrayList<>(java.util.Arrays.asList("Home Assistant address", "Access token", "Luma Home room", "Streamer HDMI port",
-                "Temperature sensor", "Humidity sensor", "Carbon dioxide sensor", "Room controls",
-                "Disconnect Home Assistant", "Find Home Assistant",
-                "Home button shortcuts · " + (homeShortcut ? "On" : "Off"),
-                "Adjustable lights · " + (reverseLightKeys ? "Tap toggles, hold adjusts" : "Tap adjusts, hold toggles"),
-                "Default assistant and mic button",
-                "Use LumaX for Google TV Home · " + (homeShortcut && redirectGoogleHome ? "On" : "Off"),
-                activity.getString(R.string.lumax_hidden_apps)));
         boolean linkedToLg = paired() && !config.optBoolean("streamer_only");
-        if (linkedToLg) rows.add("LG idle and no signal");
-        boolean tapOpensHome = sharedSettings().optBoolean("home_swap", true);
-        if (linkedToLg && sharedSettings().optBoolean("lumax_enabled")) {
-            rows.add(tapOpensHome ? "Tap Home opens the launcher" : "Tap Home opens Room controls");
-            rows.add("Google remote on other LG inputs · " + (lgNavigation ? "On" : "Off"));
-        }
-        int speakerRow = rows.size();
-        rows.add("Assist reply speaker · " + (sharedSettings().optString("voice_reply_speaker").isEmpty() ? "Device audio" : "External speaker"));
-        int speakerPolicyRow = rows.size();
-        if (linkedToLg) rows.add("Use reply speaker · " + ("always".equals(sharedSettings().optString("voice_reply_output")) ? "Always" : "Only when TV is off"));
-        int cycleRow = rows.size();
-        if (linkedToLg) rows.add("LG Input button · " + (sharedSettings().optBoolean("input_button_cycle") ? "Switch HDMI 1 / HDMI 2" : "LG input picker"));
-        int directRow = rows.size();
-        LgDirect lg = LgDirect.get(activity);
-        if (linkedToLg) rows.add("LG TV direct control · " + (!lg.enabled() ? "Off" : lg.paired() ? "Paired (" + lg.host() + ")" : "Not paired yet"));
-        int androidHomeRow = rows.size();
-        rows.add("Android Home app");
-        int updateRow = rows.size();
-        LumaUpdate.Release pending = update.available();
-        rows.add(pending == null ? "Software update · Check now" : "Software update · Install " + pending.version);
-        showSidePanel(LumaPanel.dialog(activity).setTitle("Settings").setItems(rows.toArray(new String[0]), (dialog, row) -> {
-            if (row == speakerRow) { chooseReplySpeaker(); return; }
-            if (linkedToLg && row == speakerPolicyRow) {
-                if (!paired()) { message("Choose a Luma Home room first."); return; }
-                saveLgSetting("voice_reply_output", "always".equals(sharedSettings().optString("voice_reply_output")) ? "tv_off" : "always", this::showSettings);
-                return;
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("Home button shortcuts · " + onOff(homeShortcut), () -> {
+            cache.edit().putBoolean(LumaRemoteOverlay.ENABLED, !homeShortcut).apply();
+            if (!HomeKeyService.applyLumaHomeShortcut() && !homeShortcut) {
+                Intent settings = SystemSettings.intent(activity, Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                if (settings != null) {
+                    message("Enable LumaX's Home key helper to use this shortcut.");
+                    activity.startActivity(settings);
+                    return;
+                }
             }
-            if (linkedToLg && row == cycleRow) { saveLgSetting("input_button_cycle", !sharedSettings().optBoolean("input_button_cycle"), this::showSettings); return; }
-            if (row == updateRow) { softwareUpdate(); return; }
-            if (linkedToLg && row == directRow) { directControl(); return; }
-            if (row == androidHomeRow) {
-                openAndroidDefaults(Settings.ACTION_HOME_SETTINGS);
-                return;
+            showRemoteSettings();
+        }));
+        rows.add(new Row("Use LumaX for Google TV Home · " + onOff(homeShortcut && redirectGoogleHome), () -> {
+            if (!homeShortcut) { message("Turn on Home button shortcuts first."); return; }
+            cache.edit().putBoolean(HomeKeyService.REDIRECT_GOOGLE_HOME, !redirectGoogleHome).apply();
+            HomeKeyService.applyLumaHomeShortcut();
+            showRemoteSettings();
+        }));
+        rows.add(new Row("Adjustable lights · " + (reverseLightKeys ? "Tap toggles, hold adjusts" : "Tap adjusts, hold toggles"), () -> {
+            if (linkedToLg && config.optBoolean("quick_hold_confirm"))
+                saveLgSetting("reverse_light_keys", !reverseLightKeys, this::showRemoteSettings);
+            else {
+                cache.edit().putBoolean(LumaRoomControls.REVERSE_LIGHT_KEYS, !reverseLightKeys).apply();
+                showRemoteSettings();
             }
-            if (row >= 4 && row <= 6) { chooseSensor(row - 4); return; }
-            switch (row) {
-                case 0:
-                    if (preferences.optString("url").isEmpty()) findHomeAssistant();
-                    else editAddress();
-                    break;
-                case 1: edit(rows.get(row), "", true, value -> {
-                    if (preferences.optString("url").isEmpty()) { message("Set the Home Assistant address first."); return; }
-                    if (!value.isEmpty() && update("token", value)) connect();
-                }); break;
-                case 2: chooseTv(); break;
-                case 3: LumaPanel.dialog(activity).setTitle(rows.get(row)).setItems(new String[]{"HDMI 1", "HDMI 2"},
-                        (d, which) -> { if (update("input", which + 1) && socket.isReady()) connect(); }).show(); break;
-                case 7: configureControls(); break;
-                case 8:
-                    socket.close();
-                    main.removeCallbacksAndMessages(null);
-                    clearTv();
-                    update("token", "");
-                    status = "Home Assistant disconnected";
-                    break;
-                case 9: findHomeAssistant(); break;
-                case 10:
-                    cache.edit().putBoolean(LumaRemoteOverlay.ENABLED, !homeShortcut).apply();
-                    if (!HomeKeyService.applyLumaHomeShortcut() && !homeShortcut) {
-                        Intent settings = SystemSettings.intent(activity, Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                        if (settings != null) {
-                            message("Enable LumaX's Home key helper to use this shortcut.");
-                            activity.startActivity(settings);
-                        }
-                    } else showSettings();
-                    break;
-                case 11:
-                    if (linkedToLg && config.optBoolean("quick_hold_confirm"))
-                        saveLgSetting("reverse_light_keys", !reverseLightKeys, this::showSettings);
-                    else {
-                        cache.edit().putBoolean(LumaRoomControls.REVERSE_LIGHT_KEYS, !reverseLightKeys).apply();
-                        showSettings();
-                    }
-                    break;
-                case 12: chooseAssistant(); break;
-                case 13:
-                    if (!homeShortcut) { message("Enable the LumaX Home key helper first."); return; }
-                    cache.edit().putBoolean(HomeKeyService.REDIRECT_GOOGLE_HOME, !redirectGoogleHome).apply();
-                    HomeKeyService.applyLumaHomeShortcut();
-                    showSettings();
-                    break;
-                case 14: showHiddenApps(); break;
-                case 15: showLgIdleSettings(); break;
-                case 16: saveLgSetting("home_swap", !tapOpensHome, this::showSettings); break;
-                case 17:
-                    cache.edit().putBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, !lgNavigation).apply();
-                    showSettings();
-                    break;
-            }
-        }).setNegativeButton("Close", null));
+        }));
+        rows.add(new Row("Default assistant and mic button", this::chooseAssistant));
+        String cec = cecAdvice();
+        if (!cec.isEmpty()) rows.add(new Row("Streamer sleeps on other inputs · How to fix", () ->
+                LumaPanel.dialog(activity).setTitle("HDMI-CEC").setMessage(cec)
+                        .setPositiveButton("OK", (d, b) -> showRemoteSettings()).show()));
+        showRows("Remote and assistant", rows, this::showSettings);
     }
 
     private void chooseReplySpeaker() {
@@ -552,7 +651,7 @@ final class LumaHome {
             }
             showSidePanel(LumaPanel.dialog(activity).setTitle("Assist reply speaker")
                     .setItems(names.toArray(new String[0]), (dialog, which) ->
-                            saveLgSetting("voice_reply_speaker", ids.get(which), this::showSettings)));
+                            saveLgSetting("voice_reply_speaker", ids.get(which), this::showHomeAssistantSettings)));
         });
     }
 
@@ -576,7 +675,7 @@ final class LumaHome {
                                 .setNegativeButton("Back", (picker, button) -> showLgIdleSettings()).show();
                     } else if (row == 1) saveLgSetting("no_signal", !noSignal, this::showLgIdleSettings);
                     else saveLgSetting("screensaver", !screensaver, this::showLgIdleSettings);
-                }).setNegativeButton("Back", (dialog, button) -> showSettings()));
+                }).setNegativeButton("Back", (dialog, button) -> showLgSettings()));
     }
 
     private void saveLgSetting(String key, Object value, Runnable returnToSettings) {

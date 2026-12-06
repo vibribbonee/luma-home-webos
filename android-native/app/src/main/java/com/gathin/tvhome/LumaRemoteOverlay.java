@@ -59,6 +59,16 @@ final class LumaRemoteOverlay {
     private final Map<Integer, Long> confirmations = new HashMap<>();
     private final Runnable reconnect = this::connect;
     private final Runnable controlsTimeout;
+    /** Direct link with the LG TV (docs/direct-link.md): what it shows comes live from the TV itself. */
+    private final LumaLink link;
+    private String tvApp;
+    private boolean watching;
+    private final Map<Integer, Long> directOk = new HashMap<>();
+    private final android.content.BroadcastReceiver screen = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, android.content.Intent intent) {
+            if (android.content.Intent.ACTION_SCREEN_ON.equals(intent.getAction())) restartWatch();
+        }
+    };
 
     LumaRemoteOverlay(HomeKeyService service) {
         context = service;
@@ -74,10 +84,55 @@ final class LumaRemoteOverlay {
         media.observeRoomControls(controls);
         credentials = service.getSharedPreferences("lumax", Context.MODE_PRIVATE);
         credentials.registerOnSharedPreferenceChangeListener(changed);
+        link = LumaLink.get(service);
+        context.registerReceiver(screen, new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON));
         reload();
+        updateLink();
     }
 
+    // ---- Direct link -------------------------------------------------------------------------------
+
+    /** Linked directly with an LG TV that LumaX can reach without Home Assistant. */
+    boolean direct() { return link.linked() && LgDirect.get(context).enabled() && LgDirect.get(context).paired(); }
+
+    /** Starts or stops following the TV after the link changed. */
+    void updateLink() {
+        if (direct() && !watching) {
+            watching = true;
+            LgDirect.get(context).watchForeground(this::tvShows);
+        } else if (!direct() && watching) {
+            watching = false;
+            LgDirect.get(context).stopWatching();
+            tvApp = null;
+        }
+    }
+
+    private void restartWatch() {
+        if (!watching) return;
+        LgDirect lg = LgDirect.get(context);
+        lg.stopWatching();
+        lg.watchForeground(this::tvShows);
+    }
+
+    private void tvShows(String app) {
+        tvApp = app;
+        boolean panel = LumaLink.OVERLAY.equals(app);
+        if (panel != webosQuickActive) Log.d(TAG, panel ? "LG panel opened" : "LG panel closed");
+        webosQuickActive = panel;
+        webosHoldConfirm = false;
+        webosNativeTarget = LgDirect.nativeTarget(app, link.input());
+        // Room controls over the Streamer's picture make no sense once the TV shows something else.
+        if (panel || webosNativeTarget) controls.close();
+    }
+
+    /** The TV positively shows another input, an LG app or the Luma panel: not this Streamer. */
+    boolean tvShowsOtherInput() {
+        return direct() && tvApp != null && LumaLink.hdmiPort(tvApp) != link.input();
+    }
+
+
     private void reload() {
+        if (link != null) updateLink();
         local = parse(new LumaPreferences(credentials).get());
         String selected = local.optString("tv");
         String nextTv = "standalone".equals(selected) ? "" : selected;
@@ -104,7 +159,7 @@ final class LumaRemoteOverlay {
         @Override public void run() {
             main.removeCallbacks(this);
             LgDirect lg = LgDirect.get(context);
-            if (socket.isReady() || !lg.enabled() || !lg.paired() || !options.getBoolean(LG_REMOTE_NAVIGATION, false)) return;
+            if (direct() || socket.isReady() || !lg.enabled() || !lg.paired() || !options.getBoolean(LG_REMOTE_NAVIGATION, false)) return;
             int streamerPort = shared.optBoolean("lumax_enabled") ? shared.optInt("lumax_input", port) : port;
             lg.foregroundApp(app -> {
                 if (!socket.isReady()) webosNativeTarget = LgDirect.nativeTarget(app, streamerPort);
@@ -116,9 +171,11 @@ final class LumaRemoteOverlay {
     private void connect() {
         main.removeCallbacks(reconnect);
         main.removeCallbacks(verifyRegistration);
-        webosQuickActive = false;
-        webosHoldConfirm = false;
-        webosNativeTarget = false;
+        if (!direct()) {
+            webosQuickActive = false;
+            webosHoldConfirm = false;
+            webosNativeTarget = false;
+        }
         rendererId = "";
         relayReady = false;
         socket.close();
@@ -146,6 +203,7 @@ final class LumaRemoteOverlay {
                     if (!relayReady) retryRegistration("LG key relay not ready");
                     else openPendingControls();
                 }, event -> {
+                    if (direct()) return;   // the TV itself reports what it shows
                     if (event.has("active")) {
                         webosQuickActive = event.optBoolean("active");
                         webosHoldConfirm = webosQuickActive && event.optBoolean("hold_confirm");
@@ -160,9 +218,11 @@ final class LumaRemoteOverlay {
         }, reason -> {
             connectionStatus = reason;
             connecting = false;
-            webosQuickActive = false;
-            webosHoldConfirm = false;
-            webosNativeTarget = false;
+            if (!direct()) {
+                webosQuickActive = false;
+                webosHoldConfirm = false;
+                webosNativeTarget = false;
+            }
             main.post(directTarget);
             controls.close();
             media.close();
@@ -196,6 +256,7 @@ final class LumaRemoteOverlay {
     private boolean paired() { return !tv.isEmpty() && shared.optBoolean("lumax_enabled"); }
 
     private int streamerInput() {
+        if (direct()) return link.input();
         return paired() ? shared.optInt("lumax_input", 1) : port;
     }
 
@@ -262,11 +323,15 @@ final class LumaRemoteOverlay {
         });
     }
 
-    String diagnostics() { return "connection=" + connectionStatus + ", ready=" + socket.isReady() + ", paired=" + paired() + ", lgPanel=" + webosQuickActive + ", controls=" + controls.isShowing() + ", receiverRegistered=" + !rendererId.isEmpty() + ", relayRegistered=" + relayReady + ", registrationFailure=" + registrationFailure; }
+    String diagnostics() { return "direct=" + direct() + ", tv=" + tvApp + ", connection=" + connectionStatus + ", ready=" + socket.isReady() + ", paired=" + paired() + ", lgPanel=" + webosQuickActive + ", controls=" + controls.isShowing() + ", receiverRegistered=" + !rendererId.isEmpty() + ", relayRegistered=" + relayReady + ", registrationFailure=" + registrationFailure; }
 
-    boolean tapOpensHome() { return !paired() || shared.optBoolean("home_swap", true); }
+    boolean tapOpensHome() {
+        if (direct()) return link.homeSwap();
+        return !paired() || shared.optBoolean("home_swap", true);
+    }
 
     boolean relayKey(KeyEvent event) {
+        if (direct() && webosQuickActive) return relayToTvPanel(event);
         int code = event.getKeyCode();
         if (event.getAction() == KeyEvent.ACTION_UP) {
             Long started = confirmations.remove(code);
@@ -282,6 +347,10 @@ final class LumaRemoteOverlay {
         // the LG quick panel lives in the TV's Luma app and still needs Home Assistant.
         boolean reachable = webosQuickActive ? socket.isReady()
                 : socket.isReady() || LgDirect.get(context).paired();
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
+            Log.d(TAG, "key " + KeyEvent.keyCodeToString(code) + ": panel=" + webosQuickActive
+                    + " nativeTarget=" + webosNativeTarget + " setting=" + options.getBoolean(LG_REMOTE_NAVIGATION, false)
+                    + " remote=" + isRemote(device) + " ha=" + socket.isReady() + " paired=" + paired());
         if (event.getAction() != KeyEvent.ACTION_DOWN || !paired() || !reachable
                 || !(webosQuickActive || nativeNavigation)) {
             return relayedKeys.contains(code);
@@ -314,6 +383,55 @@ final class LumaRemoteOverlay {
             sendKey(key, nativeNavigation);
         }
         return true;
+    }
+
+    /** Google remote keys for the LG quick panel, straight to the TV: arrows and Back as remote buttons,
+     *  OK as a tap or a long press (the remote channel only knows taps), Home closes the panel. */
+    private boolean relayToTvPanel(KeyEvent event) {
+        int code = event.getKeyCode();
+        LgDirect lg = LgDirect.get(context);
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            Long started = directOk.remove(code);
+            if (ok && started != null && !event.isCanceled()) {
+                if (event.getEventTime() - started >= 650) lg.overlayKey("ok_hold", this::logDirect);
+                else lg.sendButton("ENTER", this::logDirect);
+            }
+            return relayedKeys.remove(code) || ok;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+        if (ok) {
+            if (event.getRepeatCount() == 0) directOk.put(code, event.getEventTime());
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_HOME) {
+            if (event.getRepeatCount() == 0) {
+                lg.overlayKey("close", this::logDirect);
+                webosQuickActive = false;
+            }
+            relayedKeys.add(code);
+            return true;
+        }
+        String button;
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: button = "UP"; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: button = "DOWN"; break;
+            case KeyEvent.KEYCODE_DPAD_LEFT: button = "LEFT"; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: button = "RIGHT"; break;
+            case KeyEvent.KEYCODE_BACK: button = "BACK"; break;
+            default: return false;
+        }
+        relayedKeys.add(code);
+        long now = SystemClock.elapsedRealtime();
+        if (event.getRepeatCount() == 0 || now - lastNativeKey >= 120) {
+            lastNativeKey = now;
+            lg.sendButton(button, this::logDirect);
+        }
+        return true;
+    }
+
+    private void logDirect(boolean ok, String error) {
+        if (!ok) Log.d(TAG, "LG panel key failed: " + error);
     }
 
     private static boolean isRemote(InputDevice device) {
@@ -360,11 +478,54 @@ final class LumaRemoteOverlay {
     }
 
     void openHome(Runnable localHome) {
-        if (paired() && socket.isReady()) route("home", localHome);
+        if (tvShowsOtherInput()) {
+            // The TV shows something else: bring it over to this Streamer, then open the launcher.
+            LgDirect.get(context).switchInput(link.input(), (ok, error) -> {
+                if (!ok) Log.d(TAG, "Switching the TV to the Streamer failed: " + error);
+            });
+            localHome.run();
+            return;
+        }
+        if (!direct() && paired() && socket.isReady()) route("home", localHome);
         else localHome.run();
     }
 
+    /** Room controls where the person is looking: the LG quick panel while the TV shows another input,
+     *  otherwise over this Streamer's picture. Never the Streamer's own panel over another input, because
+     *  showing it would pull the TV over to the Streamer's input. */
     void showControls() {
+        if (tvShowsOtherInput()) {
+            LgDirect.get(context).openQuickPanel((ok, error) -> {
+                if (ok) return;
+                Log.d(TAG, "Opening the LG panel directly failed: " + error);
+                if (socket.isReady() && paired()) route("quick", () -> { });
+            });
+            return;
+        }
+        showLocalControls();
+    }
+
+    /** Room controls over this Streamer's picture (the TV asked, or it shows this Streamer). */
+    void showLocalControls() {
+        if (direct()) {
+            if (!socket.isReady()) {
+                if (token.isEmpty()) {
+                    Toast.makeText(context, "Connect Home Assistant in LumaX settings to use Room controls.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                pendingControls = true;
+                main.removeCallbacks(controlsTimeout);
+                main.postDelayed(controlsTimeout, 6500);
+                if (!connecting) connect();
+                return;
+            }
+            show();
+            return;
+        }
+        showRoutedControls();
+    }
+
+    private void showRoutedControls() {
         if (!socket.isReady() || paired() && (rendererId.isEmpty() || !relayReady)) {
             if (token.isEmpty()) {
                 Toast.makeText(context, "Connect Home Assistant first.", Toast.LENGTH_SHORT).show();
@@ -384,7 +545,8 @@ final class LumaRemoteOverlay {
         if (paired() && (rendererId.isEmpty() || !relayReady)) return;
         pendingControls = false;
         main.removeCallbacks(controlsTimeout);
-        showControls();
+        if (direct()) show();
+        else showRoutedControls();
     }
 
     void assist() {
@@ -405,6 +567,8 @@ final class LumaRemoteOverlay {
     }
 
     void close() {
+        if (watching) { watching = false; LgDirect.get(context).stopWatching(); }
+        try { context.unregisterReceiver(screen); } catch (RuntimeException ignored) { }
         pendingControls = false;
         credentials.unregisterOnSharedPreferenceChangeListener(changed);
         main.removeCallbacksAndMessages(null);

@@ -31,6 +31,8 @@ chmod 755 /var/lib/webosbrew/init.d/95-lumahome-remote
 "$ROOT/home-hook.sh" restart >/dev/null 2>&1 || true
 "$ROOT/ambient-watch.sh" stop
 "$ROOT/ambient-watch.sh" start
-printf '{"installed":true,"version":"0.4.29"}\n' > "$ROOT/install.json"
-touch "$ROOT/.runtime-0.4.29"
-printf '{"success":true,"version":"0.4.29"}\n'
+STAMP=$(cat "$APP/runtime/STAMP" 2>/dev/null || echo unknown)
+printf '{"installed":true,"runtime":"%s"}\n' "$STAMP" > "$ROOT/install.json"
+rm -f "$ROOT"/.runtime-*
+touch "$ROOT/.runtime-$STAMP"
+printf '{"success":true,"runtime":"%s"}\n' "$STAMP"

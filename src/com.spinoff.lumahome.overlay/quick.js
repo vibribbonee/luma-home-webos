@@ -24,16 +24,7 @@
   if(ha.quickHoldConfirm)request.hold_confirm=true;
   var subscription=ha.subscribe(request,function(event){
    if(relay!==current||closed||document.hidden)return;
-   if(event.key==='close'){close();return;}
-   var key=event.key==='ok_hold'?13:remoteKeyCodes[event.key];
-   if(!key)return;
-   if(!root.contains(document.activeElement))root.querySelector('button').focus();
-   if(key===13&&document.activeElement.dataset.dim){
-    activity=Date.now();
-    selectLight(document.activeElement,event.key==='ok_hold');
-    return;
-   }
-   if(!handleKey({keyCode:key,preventDefault:function(){},stopImmediatePropagation:function(){}})&&key===13)document.activeElement.click();
+   remoteKey(event.key);
   });
   var current={id:ha.seq,socket:socket};relay=current;
   subscription.then(function(){
@@ -175,6 +166,18 @@
  };
  window.lumaOverlayStatus=function(){return {version:'0.4.31',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
+ // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
+ // own control channel for what plain remote buttons cannot say (long-press OK, close).
+ function remoteKey(name){
+  if(!root||root.hidden||closed)return;
+  if(name==='close'){close();return;}
+  var key=name==='ok_hold'?13:remoteKeyCodes[name];
+  if(!key)return;
+  if(!root.contains(document.activeElement))root.querySelector('button').focus();
+  if(key===13&&document.activeElement.dataset.dim){activity=Date.now();selectLight(document.activeElement,name==='ok_hold');return;}
+  if(!handleKey({keyCode:key,preventDefault:function(){},stopImmediatePropagation:function(){}})&&key===13)document.activeElement.click();
+ }
+ window.lumaQuickRemoteKey=remoteKey;
  function handleKey(e){if(!root||root.hidden||!root.contains(document.activeElement))return false;activity=Date.now();if(lightPanel){
   if([27,461].indexOf(e.keyCode)>=0){e.preventDefault();e.stopImmediatePropagation();backToControls();return true;}
   var active=document.activeElement;

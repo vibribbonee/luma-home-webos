@@ -216,7 +216,18 @@
    var previewToggle=node('button','',previewEnabled?'Enabled':'Disabled');previewToggle.onclick=function(){previewEnabled=!previewEnabled;localStorage.setItem('luma-preview',previewEnabled?'on':'off');if(previewEnabled)preview(selectedInput);else{stopPreview();$('previewMessage').textContent='Preview is off · Watch to open HDMI '+selectedInput;}renderSettings();};root.appendChild(row('HDMI preview on this TV',previewToggle));
   }else if(settingsTab==='system'){
    root.appendChild(node('p','','Voice capture starts while Home Assistant connects. Hold mode stops on release; silence cutoff applies to Tap mode.'));
-   var swap=node('button','',value('home_swap','on')==='on'?'Tap full Home · Hold quick panel':'Tap quick panel · Hold full Home');swap.onclick=function(){save('home_swap',value('home_swap','on')!=='on').then(renderSettings).catch(err);};root.appendChild(row('Swap Home tap and hold',swap));
+   // The Home button reads the TV's own runtime settings, so they are the truth here: they work without
+   // Home Assistant, and a linked LumaX hears about the change (docs/direct-link.md).
+   var swap=node('button','','Checking…'),tapHome=value('home_swap','on')==='on';
+   function showSwap(){swap.textContent=tapHome?'Tap full Home · Hold quick panel':'Tap quick panel · Hold full Home';}
+   showSwap();
+   Luma.exec('cat /var/lib/webosbrew/lumahome/runtime.json 2>/dev/null || echo {}').then(function(raw){var r={};try{r=JSON.parse(raw);}catch(_){}if(typeof r.home_swap==='boolean'){tapHome=r.home_swap;showSwap();}}).catch(function(){});
+   swap.onclick=function(){var next=!tapHome;LumaRuntime.configure({settings:{home_swap:next}}).then(function(){
+     tapHome=next;showSwap();
+     Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/lumax_link.py settings '+JSON.stringify(JSON.stringify({home_swap:next}))).catch(function(){});
+     if(ha.ready)save('home_swap',next).catch(function(){});
+    }).catch(err);};
+   root.appendChild(row('Swap Home tap and hold',swap));
    if(ha.quickHoldConfirm){
     var reverse=value('reverse_light_keys','off')==='on';
     var lightKeys=node('button','',reverse?'Tap toggles · Hold adjusts':'Tap adjusts · Hold toggles');
@@ -234,6 +245,13 @@
    function showRecovery(state){var paused=state.trim()==='paused';recovery.textContent=paused?'Resume LumaX Home routing':'Use local LG launcher';recovery.onclick=function(){Luma.exec(paused?'rm -f '+suspendFile:'touch '+suspendFile).then(function(){showRecovery(paused?'enabled':'paused');}).catch(err);};}
    Luma.exec('if [ -f '+suspendFile+' ]; then echo paused; else echo enabled; fi').then(showRecovery).catch(function(){recovery.disabled=true;recovery.textContent='Unavailable';});
    root.appendChild(row('LumaX Home fallback',recovery));
+   var linkRow=node('button','','Checking…');
+   function showLink(raw){var st={};try{st=JSON.parse(raw);}catch(_){}
+    if(!st.linked){linkRow.textContent='Not linked · Link it in LumaX settings on the Streamer';linkRow.onclick=null;return;}
+    linkRow.textContent=(st.name||'Streamer')+' on HDMI '+st.input+' · Unlink';
+    linkRow.onclick=function(){Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/lumax_link.py forget').then(function(){return LumaRuntime.configure({settings:{lumax_enabled:false}});}).then(function(){showLink('{}');say('Unlinked from LumaX.');}).catch(err);};}
+   Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/lumax_link.py status').then(showLink).catch(function(){linkRow.disabled=true;linkRow.textContent='Unavailable';});
+   root.appendChild(row('LumaX on the Streamer',linkRow));
    var stock=node('button','','Open LG Home');stock.onclick=function(){launch('com.webos.app.home').catch(err);};root.appendChild(row('LG Home',stock));
    var uninstall=node('button','','Uninstall Luma Home…');uninstall.onclick=function(){root.innerHTML='';root.appendChild(node('p','','Remove Luma from this TV, restore the Home button and remove this TV’s saved connection? Other TVs and LG privacy settings are kept. Remove this TV’s integration entry in HA separately.'));var keep=node('button','','Keep Luma');keep.onclick=renderSettings;root.appendChild(keep);var remove=node('button','','Uninstall from this TV');remove.onclick=function(){remove.disabled=true;stopPreview();Luma.exec('cp /var/lib/webosbrew/lumahome/uninstall.sh /tmp/luma-uninstall.sh && nohup /bin/sh /tmp/luma-uninstall.sh >/tmp/luma-uninstall.log 2>&1 </dev/null &').catch(err);};root.appendChild(remove);keep.focus();};root.appendChild(row('Remove this TV’s app and shortcuts',uninstall));
 

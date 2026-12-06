@@ -82,6 +82,9 @@ public class HomeKeyService extends AccessibilityService {
     private boolean homeLongPressHome;
     private static final long LUMA_HOME_HOLD_MS = 650;
     private LumaRemoteOverlay lumaOverlay;
+    /** The LG TV's signed requests (docs/direct-link.md); runs while this Streamer is linked. */
+    private LinkServer linkServer;
+    private android.net.ConnectivityManager.NetworkCallback networkWatch;
     private boolean lumaHomeShortcut;
     private boolean lumaHomePressed;
     private boolean lumaHomeHeld;
@@ -180,10 +183,88 @@ public class HomeKeyService extends AccessibilityService {
         org.json.JSONObject connection = LumaSocket.json();
         try { connection = new org.json.JSONObject(new LumaPreferences(getSharedPreferences("lumax", MODE_PRIVATE)).get()); }
         catch (org.json.JSONException ignored) { }
-        boolean receiverNeeded = lumaHomeShortcut || (!connection.optString("url").isEmpty()
+        LumaLink link = LumaLink.get(this);
+        boolean receiverNeeded = lumaHomeShortcut || link.linked() || (!connection.optString("url").isEmpty()
                 && !connection.optString("token").isEmpty());
         if (receiverNeeded && lumaOverlay == null) lumaOverlay = new LumaRemoteOverlay(this);
         else if (!receiverNeeded) closeLumaOverlay();
+        if (lumaOverlay != null) lumaOverlay.updateLink();
+        updateLinkServer(link);
+    }
+
+    /** Static entry for settings: the link was made or removed. */
+    static void applyLink() {
+        HomeKeyService service = running;
+        if (service != null) service.updateLumaOverlay();
+    }
+
+    private void updateLinkServer(LumaLink link) {
+        if (link.linked()) {
+            if (linkServer == null) linkServer = new LinkServer(link, this::onLinkRequest);
+            linkServer.start();
+            watchNetwork(link);
+            link.refresh();
+        } else {
+            if (linkServer != null) linkServer.stop();
+            linkServer = null;
+            unwatchNetwork();
+        }
+    }
+
+    /** What the LG TV asked for over the link; runs on the main thread. */
+    private org.json.JSONObject onLinkRequest(String path, org.json.JSONObject body) {
+        LumaLink link = LumaLink.get(this);
+        switch (path) {
+            case "/v1/ping":
+                return LgDirect.json("id", link.id(), "name", LumaLink.deviceName(this),
+                        "version", versionName(), "input", link.input());
+            case "/v1/home":
+                if ("quick".equals(body.optString("view"))) {
+                    if (lumaOverlay != null) lumaOverlay.showLocalControls();
+                    else openHome();
+                } else {
+                    if (lumaOverlay != null) lumaOverlay.closeControls();
+                    openHome();
+                }
+                return LgDirect.json("ok", true);
+            case "/v1/unlink":
+                link.forgetLocally();
+                handler.post(HomeKeyService::applyLink);
+                return LgDirect.json("ok", true);
+            case "/v1/settings":
+                if (body.has("home_swap")) link.setHomeSwap(body.optBoolean("home_swap", true), true);
+                return LgDirect.json("ok", true);
+            default:
+                return null;
+        }
+    }
+
+    private String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (Exception e) { return ""; }
+    }
+
+    /** A new network or address: tell the TV where to find this Streamer again. */
+    private void watchNetwork(LumaLink link) {
+        if (networkWatch != null) return;
+        android.net.ConnectivityManager connectivity = getSystemService(android.net.ConnectivityManager.class);
+        if (connectivity == null) return;
+        networkWatch = new android.net.ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(android.net.Network network) { handler.postDelayed(link::refresh, 3000); }
+            @Override public void onLinkPropertiesChanged(android.net.Network network, android.net.LinkProperties properties) {
+                handler.postDelayed(link::refresh, 1000);
+            }
+        };
+        try { connectivity.registerDefaultNetworkCallback(networkWatch); }
+        catch (RuntimeException e) { networkWatch = null; }
+    }
+
+    private void unwatchNetwork() {
+        if (networkWatch == null) return;
+        android.net.ConnectivityManager connectivity = getSystemService(android.net.ConnectivityManager.class);
+        try { if (connectivity != null) connectivity.unregisterNetworkCallback(networkWatch); }
+        catch (RuntimeException ignored) { }
+        networkWatch = null;
     }
 
     private void closeLumaOverlay() {
@@ -215,6 +296,9 @@ public class HomeKeyService extends AccessibilityService {
         }
         if (gamepads != null) gamepads.stop();
         if (consumeVolumeKeys) VolumeKeys.stop();
+        if (linkServer != null) linkServer.stop();
+        linkServer = null;
+        unwatchNetwork();
         closeLumaOverlay();
         super.onDestroy();
     }
