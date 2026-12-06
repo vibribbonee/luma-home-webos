@@ -8,7 +8,10 @@
  function value(key,def){var s=ha&&ha.states[helpers[key]];return s?s.state:def;}
  function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
  function button(label,fn,icon){var b=el('button','quick-button');if(icon)b.appendChild(LumaIcons.icon(icon));b.appendChild(el('span','quick-button-label',label));b.onclick=fn;return b;}
- function suspend(){closed=true;lightPress=null;syncRelay();window.lumaQuickOpen=false;if(root)root.hidden=true;if(window.lumaLayout)window.lumaLayout();LumaNav.resume();}
+ // A linked LumaX relays the Google remote into this panel while it is open (docs/direct-link.md).
+ var toldLumax=null;
+ function tellLumax(open){if(toldLumax===open)return;toldLumax=open;Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/lumax_link.py panel '+(open?'open':'closed')+' >/dev/null 2>&1; true').catch(function(){});}
+ function suspend(){if(!closed)tellLumax(false);closed=true;lightPress=null;syncRelay();window.lumaQuickOpen=false;if(root)root.hidden=true;if(window.lumaLayout)window.lumaLayout();LumaNav.resume();}
  function close(){suspend();Luma.hide();}
  function syncRelay(){
   var socket=ha&&ha.ws,visible=root&&!root.hidden&&!document.hidden&&!closed;
@@ -153,7 +156,7 @@
  window.startLumaQuick=function(){
   if(!root)buildQuick();
   if(lightPanel)backToControls();
-  root.hidden=false;closed=false;activity=Date.now();
+  root.hidden=false;closed=false;activity=Date.now();tellLumax(true);
   if(!ha){
    ha=new Luma.HA(null,update,function(status){
     var line=root.querySelector('.quick-status');
@@ -164,7 +167,7 @@
   }else{update();if(!ha.ready)ha.connect();}
   root.querySelector('button').focus();
  };
- window.lumaOverlayStatus=function(){return {version:'0.4.31',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
+ window.lumaOverlayStatus=function(){return {version:'0.5.0',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
  // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
  // own control channel for what plain remote buttons cannot say (long-press OK, close).

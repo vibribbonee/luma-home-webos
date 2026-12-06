@@ -5,7 +5,7 @@
 LumaX hands the TV its address and a secret through the LG TV's own paired control API; this module keeps
 that in link.json and signs every request to LumaX with it. No Home Assistant is involved.
 
-    lumax_link.py ping | home | quick | status | forget | settings '<json>'
+    lumax_link.py ping | home | quick | panel open|closed | status | forget | settings '<json>'
 
 Never prints the secret.
 """
@@ -137,6 +137,8 @@ def main(argv):
     try:
         if command == 'ping':
             reply = call('/v1/ping')
+        elif command == 'panel' and len(argv) > 2:
+            reply = call('/v1/panel', {'open': argv[2] == 'open'}, timeout=1.0)
         elif command in ('home', 'quick'):
             reply = call('/v1/home', {'view': command})
         elif command == 'settings' and len(argv) > 2:

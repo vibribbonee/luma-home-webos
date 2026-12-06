@@ -63,6 +63,11 @@ final class LumaRemoteOverlay {
     private final LumaLink link;
     private String tvApp;
     private boolean watching;
+    /** Luma's quick panel is a pop-up over the input, so the TV keeps reporting the input as what is in front.
+     *  We know the panel is open because we opened it or the TV told us (/v1/panel); it closes itself after
+     *  30 s without a key, so each key we relay keeps it open (PANEL_IDLE_MS mirrors quick.js). */
+    private long panelUntil;
+    private static final long PANEL_IDLE_MS = 30_000;
     private final Map<Integer, Long> directOk = new HashMap<>();
     private final android.content.BroadcastReceiver screen = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, android.content.Intent intent) {
@@ -115,14 +120,30 @@ final class LumaRemoteOverlay {
     }
 
     private void tvShows(String app) {
+        String before = tvApp;
         tvApp = app;
-        boolean panel = LumaLink.OVERLAY.equals(app);
+        if (before != null && !before.equals(app) && !LumaLink.OVERLAY.equals(app)) panelUntil = 0;  // input changed
+        boolean panel = LumaLink.OVERLAY.equals(app) || SystemClock.elapsedRealtime() < panelUntil;
         if (panel != webosQuickActive) Log.d(TAG, panel ? "LG panel opened" : "LG panel closed");
         webosQuickActive = panel;
         webosHoldConfirm = false;
         webosNativeTarget = LgDirect.nativeTarget(app, link.input());
         // Room controls over the Streamer's picture make no sense once the TV shows something else.
         if (panel || webosNativeTarget) controls.close();
+    }
+
+    /** The TV says its quick panel opened or closed (whichever remote opened it). */
+    void tvPanel(boolean open) {
+        panelUntil = open ? SystemClock.elapsedRealtime() + PANEL_IDLE_MS : 0;
+        webosQuickActive = open;
+        if (open) controls.close();
+    }
+
+    private boolean directPanelOpen() {
+        if (!direct()) return false;
+        boolean open = LumaLink.OVERLAY.equals(tvApp) || SystemClock.elapsedRealtime() < panelUntil;
+        webosQuickActive = open;
+        return open;
     }
 
     /** The TV positively shows another input, an LG app or the Luma panel: not this Streamer. */
@@ -331,7 +352,7 @@ final class LumaRemoteOverlay {
     }
 
     boolean relayKey(KeyEvent event) {
-        if (direct() && webosQuickActive) return relayToTvPanel(event);
+        if (directPanelOpen()) return relayToTvPanel(event);
         int code = event.getKeyCode();
         if (event.getAction() == KeyEvent.ACTION_UP) {
             Long started = confirmations.remove(code);
@@ -400,6 +421,7 @@ final class LumaRemoteOverlay {
             return relayedKeys.remove(code) || ok;
         }
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+        panelUntil = SystemClock.elapsedRealtime() + PANEL_IDLE_MS;
         if (ok) {
             if (event.getRepeatCount() == 0) directOk.put(code, event.getEventTime());
             return true;
@@ -408,6 +430,7 @@ final class LumaRemoteOverlay {
             if (event.getRepeatCount() == 0) {
                 lg.overlayKey("close", this::logDirect);
                 webosQuickActive = false;
+                panelUntil = 0;
             }
             relayedKeys.add(code);
             return true;
@@ -496,7 +519,7 @@ final class LumaRemoteOverlay {
     void showControls() {
         if (tvShowsOtherInput()) {
             LgDirect.get(context).openQuickPanel((ok, error) -> {
-                if (ok) return;
+                if (ok) { tvPanel(true); return; }
                 Log.d(TAG, "Opening the LG panel directly failed: " + error);
                 if (socket.isReady() && paired()) route("quick", () -> { });
             });

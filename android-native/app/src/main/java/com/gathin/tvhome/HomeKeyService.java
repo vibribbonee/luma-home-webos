@@ -227,6 +227,9 @@ public class HomeKeyService extends AccessibilityService {
                     openHome();
                 }
                 return LgDirect.json("ok", true);
+            case "/v1/panel":
+                if (lumaOverlay != null) lumaOverlay.tvPanel(body.optBoolean("open"));
+                return LgDirect.json("ok", true);
             case "/v1/unlink":
                 link.forgetLocally();
                 handler.post(HomeKeyService::applyLink);
