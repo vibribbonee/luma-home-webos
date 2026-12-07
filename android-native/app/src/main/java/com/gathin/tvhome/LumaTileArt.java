@@ -120,6 +120,30 @@ final class LumaTileArt {
         }
     }
 
+    /** A picture found on the web (LumaPictureSearch). */
+    void use(String key, Bitmap bitmap) {
+        new Thread(() -> {
+            try {
+                write(key, bitmap);
+                activity.runOnUiThread(changed);
+            } catch (IOException error) {
+                activity.runOnUiThread(() -> Toast.makeText(activity, "Could not save the picture.", Toast.LENGTH_SHORT).show());
+            }
+        }, "luma-tile-art").start();
+    }
+
+    private void write(String key, Bitmap bitmap) throws IOException {
+        AtomicFile target = new AtomicFile(file(key));
+        FileOutputStream output = target.startWrite();
+        try {
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) throw new IOException("Could not encode image");
+            target.finishWrite(output);
+        } catch (IOException error) {
+            target.failWrite(output);
+            throw error;
+        }
+    }
+
     void clearPicture(String key) {
         new AtomicFile(file(key)).delete();
         store.edit().remove("split:" + key).apply();

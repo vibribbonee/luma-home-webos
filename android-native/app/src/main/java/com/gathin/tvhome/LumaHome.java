@@ -51,6 +51,7 @@ final class LumaHome {
     private final LumaPreferences credentials;
     private final SharedPreferences cache;
     final LumaTileArt artwork;
+    final LumaPictureSearch pictureSearch;
     private final LumaMedia media;
     private final LumaRoomControls roomControls;
     private final LinearLayout readings;
@@ -74,6 +75,7 @@ final class LumaHome {
         credentials = new LumaPreferences(activity.getSharedPreferences("lumax", 0));
         cache = activity.getSharedPreferences("luma-native", 0);
         artwork = new LumaTileArt(activity, cache, this::reloadArtwork);
+        pictureSearch = new LumaPictureSearch(activity, artwork);
         media = new LumaMedia(activity);
         update = new LumaUpdate(activity);
         roomControls = new LumaRoomControls(activity, socket, false, state -> media.showCamera(
@@ -349,21 +351,29 @@ final class LumaHome {
     }
 
     private void buildTiles(boolean notify) {
-        if (!paired() || config.optBoolean("streamer_only")) {
+        boolean haTv = paired() && !config.optBoolean("streamer_only");
+        boolean tvKnown = haTv || directLinked();
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        List<String[]> soundbarTiles = tvKnown ? bar.tiles() : new ArrayList<>();
+        if (!tvKnown) {
             if (!tiles.isEmpty()) { tiles = new ArrayList<>(); if (notify) tilesChanged.run(); }
             tileSignature = null;
             return;
         }
         JSONObject shared = sharedSettings();
-        JSONArray catalog = array(config.opt("catalog"));
+        JSONArray catalog = haTv ? array(config.opt("catalog")) : new JSONArray();
         int port = streamerPort();
         int other = port == 2 ? 1 : 2;
         String inputLabel = shared.optString("hdmi" + other, "HDMI " + other);
-        String signature = catalog + "|" + other + "|" + inputLabel + "|" + config.optString("tv_id");
+        StringBuilder soundbarSignature = new StringBuilder(bar.tvInput() + ":");
+        for (String[] t : soundbarTiles) soundbarSignature.append(t[0]).append('=').append(t[1]).append(';');
+        String signature = catalog + "|" + other + "|" + inputLabel + "|" + config.optString("tv_id") + "|" + soundbarSignature;
         if (signature.equals(tileSignature)) return;
         tileSignature = signature;
         ArrayList<AppAdapter.Entry> next = new ArrayList<>();
-        next.add(tile("input" + other, inputLabel, "input", other, null));
+        // A soundbar on that TV input gets a tile per device plugged into it, instead of one plain HDMI tile.
+        for (String[] t : soundbarTiles) next.add(soundbarTile(t[0], t[1]));
+        if (soundbarTiles.isEmpty() || bar.tvInput() != other) next.add(tile("input" + other, inputLabel, "input", other, null));
         for (int i = 0; i < catalog.length(); i++) {
             JSONObject app = catalog.optJSONObject(i);
             if (app == null) continue;
@@ -385,6 +395,26 @@ final class LumaHome {
                 art == null ? fallback : null, null, 0, () -> launch(app, port));
     }
 
+    /** A device behind the soundbar: the TV goes to the soundbar's input, the soundbar to the device's input,
+     *  both directly (no Home Assistant). */
+    private AppAdapter.Entry soundbarTile(String source, String name) {
+        String pkg = REMOTE + "soundbar." + source;
+        String label = Cards.cleanLabel(artwork.title(pkg, name), name);
+        Drawable art = artwork.picture(pkg, null);
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        int icon = lower.contains("switch") ? R.drawable.ic_lumax_switch2 : lower.contains("steam") ? R.drawable.ic_lumax_steam : R.drawable.ic_input;
+        return new AppAdapter.Entry(AppAdapter.Entry.REMOTE, label, new ComponentName(pkg, "Tile"), art,
+                art == null ? activity.getDrawable(icon) : null, null, 0, () -> openSoundbarInput(source, name));
+    }
+
+    private void openSoundbarInput(String source, String name) {
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        LgDirect.get(activity).switchInput(bar.tvInput(), (ok, error) -> {
+            if (!ok) message(error == null ? "The TV did not switch input." : error);
+        });
+        bar.select(source, (ok, error) -> { if (!ok) message(name + ": " + error); });
+    }
+
     /** Opens an LG tile. The TV is asked directly first, so HDMI and LG apps work without Home Assistant;
      *  Home Assistant is the fallback when the TV can't be reached or hasn't been allowed yet. */
     private void launch(String app, int port) {
@@ -404,7 +434,8 @@ final class LumaHome {
                 "service_data", service), result -> { if (result == null) message("The LG could not open this tile."); });
     }
 
-    private void reloadArtwork() { tileSignature = null; buildTiles(true); }
+    /** Artwork changed (any tile, Android apps included): rebuild the LG tiles and refresh the grid. */
+    private void reloadArtwork() { tileSignature = null; buildTiles(false); tilesChanged.run(); }
 
     private void showSidePanel(AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
@@ -440,6 +471,9 @@ final class LumaHome {
         rows.add(new Row("LG TV · " + lgStatus(link), this::showLgSettings));
         rows.add(new Row("Home Assistant · " + (socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
                 : preferences.optString("url").isEmpty() ? "Not set up" : "Not connected"), this::showHomeAssistantSettings));
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        rows.add(new Row("Soundbar · " + (bar.configured() ? bar.name() + (bar.model().isEmpty() ? "" : " (" + bar.model() + ")") : "Not set up"),
+                this::showSoundbarSettings));
         rows.add(new Row("Remote and assistant", this::showRemoteSettings));
         rows.add(new Row(activity.getString(R.string.lumax_hidden_apps), this::showHiddenApps));
         rows.add(new Row("Android Home app", () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
@@ -593,6 +627,82 @@ final class LumaHome {
             }));
         }
         showRows("Home Assistant", rows, this::showSettings);
+    }
+
+    private void showSoundbarSettings() {
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        List<Row> rows = new ArrayList<>();
+        if (!bar.configured()) {
+            rows.add(new Row("Find the soundbar", this::findSoundbar));
+            showRows("Soundbar", rows, this::showSettings);
+            return;
+        }
+        rows.add(new Row(bar.name() + (bar.model().isEmpty() ? "" : " (" + bar.model() + ")") + " · " + bar.host(), this::explainSoundbar));
+        rows.add(new Row("Soundbar is on TV HDMI " + bar.tvInput(), () -> LumaPanel.dialog(activity).setTitle("TV input the soundbar is on")
+                .setItems(new String[]{"HDMI 1", "HDMI 2"}, (d, which) -> {
+                    bar.setTvInput(which + 1);
+                    buildTiles(true);
+                    showSoundbarSettings();
+                }).show()));
+        for (String source : SoundbarDirect.INPUTS) {
+            String plug = source.replace("HDMI_IN", "Soundbar HDMI ");
+            rows.add(new Row(plug + " · " + (bar.inputShown(source) ? bar.inputName(source) : "Hidden"), () -> editSoundbarInput(source)));
+        }
+        rows.add(new Row("Forget the soundbar", () -> {
+            bar.forget();
+            buildTiles(true);
+            showSoundbarSettings();
+        }));
+        showRows("Soundbar", rows, this::showSettings);
+    }
+
+    private void editSoundbarInput(String source) {
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        String plug = source.replace("HDMI_IN", "Soundbar HDMI ");
+        String[] options = {"Rename (" + bar.inputName(source) + ")", bar.inputShown(source) ? "Hide its tile" : "Show its tile"};
+        LumaPanel.dialog(activity).setTitle(plug).setItems(options, (d, which) -> {
+            if (which == 0) {
+                edit("Name for " + plug, bar.inputName(source), false, value -> {
+                    if (!value.trim().isEmpty()) bar.setInputName(source, value);
+                    buildTiles(true);
+                    showSoundbarSettings();
+                });
+            } else {
+                bar.setInputShown(source, !bar.inputShown(source));
+                buildTiles(true);
+                showSoundbarSettings();
+            }
+        }).setNegativeButton("Back", (d, b) -> showSoundbarSettings()).show();
+    }
+
+    private void explainSoundbar() {
+        LumaPanel.dialog(activity).setTitle("Soundbar")
+                .setMessage("LumaX switches the TV and the soundbar itself, without Home Assistant. The soundbar is known by its own "
+                        + "device id, so a new IP address is found automatically.\n\nIP control must be on for the soundbar "
+                        + "(SmartThings app → soundbar → settings).")
+                .setPositiveButton("OK", (d, b) -> showSoundbarSettings()).show();
+    }
+
+    private void findSoundbar() {
+        message("Looking for soundbars…");
+        SoundbarDirect bar = SoundbarDirect.get(activity);
+        bar.find(found -> {
+            if (!active) return;
+            if (found.isEmpty()) {
+                LumaPanel.dialog(activity).setTitle("No soundbar found")
+                        .setMessage("Check that the soundbar is on and on the same network.")
+                        .setPositiveButton("OK", (d, b) -> showSoundbarSettings()).show();
+                return;
+            }
+            String[] labels = new String[found.size()];
+            for (int i = 0; i < labels.length; i++) labels[i] = found.get(i).name + (found.get(i).model.isEmpty() ? "" : " (" + found.get(i).model + ")");
+            LumaPanel.dialog(activity).setTitle("Choose the soundbar").setItems(labels, (d, which) -> {
+                bar.remember(found.get(which));
+                if (directLinked()) bar.setTvInput(LumaLink.get(activity).input() == 2 ? 1 : 2);
+                buildTiles(true);
+                showSoundbarSettings();
+            }).show();
+        });
     }
 
     private void showRemoteSettings() {

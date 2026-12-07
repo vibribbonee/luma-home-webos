@@ -692,6 +692,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     AnimationUtils.loadAnimation(this, R.anim.tile_enter), 0.06f));
         }
         adapter = new AppAdapter(this, this, COLUMNS, cfg);
+        adapter.customArt = pkg -> luma.artwork.picture(pkg, null);
         dockApps = cfg.dockApps;
         fillDockLeavesSlots = !cfg.fillDock;
         Order savedOrder = Order.load(Order.file(this));
@@ -760,6 +761,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     glassScrollShiftX -= dx;
                     glass.setTranslationX(glass.getTranslationX() - dx);
                 }
+            }
+        });
+
+        // The big name above the dock rides with the dock while the grid scrolls. Placed only when a dock tile got
+        // focus, it stayed where that scroll was headed: focus leaving mid-scroll (to Room controls, a closed
+        // dialog) left it lying over the grid.
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                if (heroShown && dy != 0) placeHeroOverDock();
             }
         });
 
@@ -1986,6 +1997,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 ambient.animate().alpha(1f).setDuration(600).start();
             }
         }
+    }
+
+    /** Puts the top shelf above the dock where the dock is now; hides it once the dock has scrolled away. */
+    private void placeHeroOverDock() {
+        if (singleRow || !dockRow) return;
+        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(0);
+        View card = vh == null ? null : vh.itemView.findViewById(R.id.card);
+        if (card == null) { hideHero(); return; }
+        Rect r = new Rect(0, 0, card.getWidth(), card.getHeight());
+        root.offsetDescendantRectToMyCoords(card, r);
+        float y = r.top - 14 * density - 26 * density - hero.getHeight();
+        if (y + hero.getHeight() < 0) { hideHero(); return; }
+        hero.setY(y);
     }
 
     /** The shelf's text for this dock app: its name and, on the cinematic shelf, "Last opened" and the dots. */
@@ -3865,12 +3889,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             addSettingsMenuRow(rows, popup, R.string.lumax_rename_tile, () ->
                     luma.edit(getString(R.string.lumax_rename_tile), adapter.labelAt(adapter.positionOf(key)), false,
                             value -> luma.artwork.rename(pkg, value)));
-            addSettingsMenuRow(rows, popup, R.string.lumax_choose_picture, () -> luma.artwork.pick(pkg));
-            addSettingsMenuRow(rows, popup, R.string.lumax_clear_picture, () -> luma.artwork.clearPicture(pkg));
             if (pkg.startsWith(LumaHome.REMOTE + "input")) {
                 addSettingsMenuRow(rows, popup, R.string.lumax_split_picture, () -> luma.artwork.useSplitBanner(pkg));
             }
         }
+        // Any tile, Android apps included, can show a picture of its own: found on the web or picked from a file.
+        addSettingsMenuRow(rows, popup, R.string.lumax_search_picture, () ->
+                luma.pictureSearch.start(pkg, adapter.labelAt(adapter.positionOf(key))));
+        addSettingsMenuRow(rows, popup, R.string.lumax_choose_picture, () -> luma.artwork.pick(pkg));
+        addSettingsMenuRow(rows, popup, R.string.lumax_clear_picture, () -> luma.artwork.clearPicture(pkg));
         if (!pkg.startsWith(LumaHome.REMOTE + "input")) addSettingsMenuRow(rows, popup, R.string.lumax_hide_app, () -> {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
             else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();

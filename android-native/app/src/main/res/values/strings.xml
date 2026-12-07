@@ -11,6 +11,7 @@
     <string name="lumax_hidden_apps">Hidden apps</string>
     <string name="lumax_no_hidden_apps">No hidden apps</string>
     <string name="lumax_show_app">Show %1$s</string>
+    <string name="lumax_search_picture">Search the web for a picture</string>
     <string name="lumax_clear_picture">Restore original picture</string>
     <string name="lumax_split_picture">Use Steam / Switch 2 artwork</string>
     <string name="inputs">Inputs</string>
