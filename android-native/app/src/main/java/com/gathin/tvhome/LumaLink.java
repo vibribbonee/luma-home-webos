@@ -115,17 +115,22 @@ final class LumaLink {
         JSONObject link = LgDirect.json("id", id(), "name", deviceName(context), "host", host, "port", PORT,
                 "secret", secret(), "input", input());
         JSONObject settings = LgDirect.json("lumax_enabled", true, "lumax_input", input(), "home_swap", homeSwap());
-        configureTv(LgDirect.json("link", link, "settings", settings), (ok, message) -> {
-            prefs.edit().putBoolean("tv_luma", ok).putString("pushed_host", ok ? host : "").apply();
+        String soundbar = String.valueOf(SoundbarDirect.get(context).forTv());
+        configureTv(LgDirect.json("link", link, "settings", settings, "soundbar", SoundbarDirect.get(context).forTv()), (ok, message) -> {
+            prefs.edit().putBoolean("tv_luma", ok).putString("pushed_host", ok ? host : "")
+                    .putString("pushed_soundbar", ok ? soundbar : "").apply();
             done.done(ok, ok ? null : message);
         });
     }
 
-    /** Re-sends the address when it changed since the last successful push. */
+    /** Re-sends the link when this Streamer's address or the soundbar setup changed since the last successful
+     *  push (also right after the TV was updated and forgot nothing, but never got the soundbar yet). */
     void refresh() {
         if (!linked()) return;
         String host = localIpv4();
-        if (host != null && !host.equals(prefs.getString("pushed_host", ""))) push((ok, message) -> { });
+        boolean moved = host != null && !host.equals(prefs.getString("pushed_host", ""));
+        boolean soundbar = !String.valueOf(SoundbarDirect.get(context).forTv()).equals(prefs.getString("pushed_soundbar", ""));
+        if (moved || soundbar) push((ok, message) -> { });
     }
 
     void setHomeSwap(boolean swap, boolean fromTv) {

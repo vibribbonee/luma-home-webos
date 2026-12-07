@@ -85,6 +85,15 @@ All through the LG API, so it needs nothing installed on the TV beyond what LG s
   re-sending its address over the LG channel whenever it changes.
 - **Unlink:** from either side. LumaX forgets the TV and its secret; the TV deletes `link.json`.
 
+## Soundbar
+
+A Samsung soundbar with IP control (switched on in the SmartThings app) can sit between the TV and devices such
+as game consoles. In **LumaX settings → Soundbar**, LumaX finds it by its permanent device id (zeroconf
+`_samsungmsf._tcp`, or a scan of the subnet when that fails), and you name what is plugged into each soundbar
+input. Each named input becomes a tile in LumaX and, once linked, in Luma Home on the TV (LumaX sends the setup
+over the link, `configure.soundbar` → `soundbar.json`). Choosing a tile switches the TV to the soundbar's input
+and the soundbar to that device, both directly; when the soundbar got a new address, it is found again by its id.
+
 ## HDMI-CEC note
 
 If the Streamer goes to sleep when the TV changes input, the first Google remote press wakes it and Google TV

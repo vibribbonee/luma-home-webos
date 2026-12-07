@@ -76,23 +76,44 @@ final class SoundbarDirect {
     String host() { return prefs.getString("host", ""); }
     /** The TV's HDMI port the soundbar passes its picture through. */
     int tvInput() { return prefs.getInt("tv_input", 2); }
-    void setTvInput(int port) { prefs.edit().putInt("tv_input", port).apply(); }
+    void setTvInput(int port) { prefs.edit().putInt("tv_input", port).apply(); sync(); }
     String inputName(String source) {
         return prefs.getString("name:" + source, "Soundbar " + source.replace("HDMI_IN", "HDMI "));
     }
-    void setInputName(String source, String name) { prefs.edit().putString("name:" + source, name.trim()).apply(); }
+    void setInputName(String source, String name) {
+        String clean = name.trim();
+        prefs.edit().putString("name:" + source, clean.length() > 40 ? clean.substring(0, 40) : clean).apply();
+        sync();
+    }
     boolean inputShown(String source) { return prefs.getBoolean("show:" + source, true); }
-    void setInputShown(String source, boolean shown) { prefs.edit().putBoolean("show:" + source, shown).apply(); }
+    void setInputShown(String source, boolean shown) { prefs.edit().putBoolean("show:" + source, shown).apply(); sync(); }
 
     void remember(Found found) {
         prefs.edit().putString("id", found.id).putString("host", found.host).putString("name", found.name)
                 .putString("model", found.model).remove("cert").apply();
         token = null;
+        sync();
     }
 
     void forget() {
         prefs.edit().clear().apply();
         token = null;
+        sync();
+    }
+
+    /** The setup a linked TV needs to show the same tiles (docs/direct-link.md); null when there is none. */
+    Object forTv() {
+        if (!configured()) return JSONObject.NULL;
+        JSONArray inputs = new JSONArray();
+        for (String source : INPUTS)
+            inputs.put(LgDirect.json("source", source, "name", inputName(source), "shown", inputShown(source)));
+        return LgDirect.json("id", prefs.getString("id", ""), "host", host(), "tv_input", tvInput(), "inputs", inputs);
+    }
+
+    /** Tells a linked TV about the change. */
+    private void sync() {
+        LumaLink link = LumaLink.get(context);
+        if (link.linked()) link.push((ok, message) -> { if (!ok) Log.d(TAG, "TV not updated: " + message); });
     }
 
     /** The tiles to show, as {source, name} pairs. */
@@ -146,6 +167,7 @@ final class SoundbarDirect {
                     Log.d(TAG, "Soundbar moved to " + found.host);
                     prefs.edit().putString("host", found.host).apply();
                     token = null;
+                    main.post(this::sync);
                 }
                 return true;
             }

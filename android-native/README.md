@@ -21,6 +21,9 @@ Turn on **Google remote on other LG inputs** to use the remote’s arrows, OK, a
 
 Use **Adjustable lights** to swap what tap and hold do on dimmable lights. A paired LG and Streamer share this setting. Both show power, brightness, and warmth where the light supports them.
 
+- **Soundbar:** in **LumaX settings → Soundbar**, find a Samsung soundbar (IP control on in the SmartThings app) and name what is plugged into its HDMI inputs. Each becomes a tile that switches the TV and the soundbar directly.
+- **Tile pictures:** hold OK on any tile and choose **Search the web for a picture** (Wikipedia, Steam, Wikimedia Commons, and SteamGridDB with your own free key), or pick a file.
+
 ## Credits
 
 CleanYourTV is used under the repository’s MIT license. The Steam mark comes from [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/steam.svg). The [Switch 2 mark](https://commons.wikimedia.org/wiki/File:Nintendo_Switch_2_logo_transparent_without_text.svg) is Nintendo’s.

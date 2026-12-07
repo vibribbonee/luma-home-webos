@@ -5,6 +5,7 @@ from __future__ import print_function
 import base64,json,os,re,subprocess,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import lumax_link
+import soundbar
 ROOT='/var/lib/webosbrew/lumahome'
 def write(name,value):
     path=ROOT+'/'+name+'.json';tmp=path+'.tmp'
@@ -34,6 +35,9 @@ def main():
         # Only LumaX sends this, through the TV's own paired LG control channel (docs/direct-link.md).
         lumax_link.save(data['link'])
         if data['link'] is None:current['lumax_enabled']=False
+    if 'soundbar' in data:
+        # Set up in LumaX: which soundbar (by device id), the TV input it is on, a name per soundbar input.
+        soundbar.save(data['soundbar'])
     write('runtime',current)
     if data.get('tv_id'):
         try:conn=json.load(open(ROOT+'/connection.json'))
