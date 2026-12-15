@@ -93,6 +93,7 @@ as game consoles. In **LumaX settings → Soundbar**, LumaX finds it by its perm
 input. Each named input becomes a tile in LumaX and, once linked, in Luma Home on the TV (LumaX sends the setup
 over the link, `configure.soundbar` → `soundbar.json`). Choosing a tile switches the TV to the soundbar's input
 and the soundbar to that device, both directly; when the soundbar got a new address, it is found again by its id.
+Each soundbar input has a sound mode (Game by default) and there is one for the TV and Streamer: whenever the TV changes input (a tile, the Input button, either remote), the soundbar's mode follows.
 
 ## HDMI-CEC note
 

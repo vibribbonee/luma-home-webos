@@ -16,9 +16,9 @@ def load():
     return module
 
 
-SETUP = {'id': '3f14bd96-0000', 'host': '192.0.2.10', 'tv_input': 2,
-         'inputs': [{'source': 'HDMI_IN1', 'name': 'Game console', 'shown': True},
-                    {'source': 'HDMI_IN2', 'name': 'PC', 'shown': False}]}
+SETUP = {'id': '3f14bd96-0000', 'host': '192.0.2.10', 'tv_input': 2, 'tv_mode': 'ADAPTIVE',
+         'inputs': [{'source': 'HDMI_IN1', 'name': 'Game console', 'shown': True, 'mode': 'GAME'},
+                    {'source': 'HDMI_IN2', 'name': 'PC', 'shown': False, 'mode': ''}]}
 
 
 class FakeBar:
@@ -28,6 +28,7 @@ class FakeBar:
         self.at = at
         self.power = 'powerOff'
         self.source = 'E_ARC'
+        self.mode = 'SURROUND'
         self.calls = []
 
     def rpc(self, host, method, params=None, timeout=5):
@@ -42,10 +43,17 @@ class FakeBar:
                 return {'result': {'success': True}}
             return {'result': {'power': self.power}}
         if method == 'inputSelectControl':
+            if 'inputSource' not in params:
+                return {'result': {'inputSource': self.source}}
             if params['inputSource'] not in ('HDMI_IN1', 'HDMI_IN2', 'E_ARC'):
                 return {'result': {'success': False}}
             self.source = params['inputSource']
             return {'result': {'success': True}}
+        if method == 'soundModeControl':
+            if params and 'soundMode' in params:
+                self.mode = params['soundMode']
+                return {'result': {'success': True}}
+            return {'result': {'soundMode': self.mode}}
         return {'error': {'code': -32601}}
 
 
@@ -56,6 +64,7 @@ class SoundbarTest(unittest.TestCase):
         self.sb = load()
         self.switched = []
         self.sb.switch_tv = self.switched.append
+        self.sb.time.sleep = lambda s: None
 
     def tearDown(self):
         os.environ.pop('LUMA_ROOT', None)
@@ -79,7 +88,7 @@ class SoundbarTest(unittest.TestCase):
         with mock.patch.object(self.sb, 'rpc', bar.rpc):
             self.sb.select('HDMI_IN1')
         self.assertEqual(self.switched, [2])
-        self.assertEqual((bar.power, bar.source), ('powerOn', 'HDMI_IN1'))
+        self.assertEqual((bar.power, bar.source, bar.mode), ('powerOn', 'HDMI_IN1', 'GAME'))
 
     def test_select_only_leaves_the_tv_alone(self):
         self.sb.save(SETUP)
@@ -129,6 +138,25 @@ class SoundbarTest(unittest.TestCase):
         with mock.patch.object(self.sb.socket, 'create_connection', connect):
             self.assertEqual(self.sb.find(SETUP['id'], prefix='192.0.2.', port_check=ids.get), '192.0.2.9')
             self.assertIsNone(self.sb.find('unknown', prefix='192.0.2.', port_check=ids.get))
+
+    def test_sound_mode_follows_the_tv_input(self):
+        self.sb.save(SETUP)
+        bar = FakeBar()
+        with mock.patch.object(self.sb, 'rpc', bar.rpc):
+            bar.source = 'HDMI_IN1'
+            self.sb.follow(2)
+            self.assertEqual(bar.mode, 'GAME', 'on the soundbar input: the device behind it decides')
+            self.sb.follow(1)
+            self.assertEqual(bar.mode, 'ADAPTIVE', 'anywhere else: the TV mode')
+            bar.mode = 'MUSIC'
+            bar.source = 'HDMI_IN2'
+            self.sb.follow(2)
+            self.assertEqual(bar.mode, 'MUSIC', 'an input set to Unchanged leaves the mode alone')
+
+    def test_a_missing_soundbar_never_breaks_following(self):
+        self.sb.save(SETUP)
+        with mock.patch.object(self.sb, 'rpc', FakeBar(at='nowhere').rpc):
+            self.sb.follow(1)
 
     def test_unknown_inputs_are_refused(self):
         self.sb.save(SETUP)

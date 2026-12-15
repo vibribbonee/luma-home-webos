@@ -8,6 +8,7 @@ this subnet by that device id (DHCP addresses change). No Home Assistant involve
 
     soundbar.py select HDMI_IN1      the TV goes to the soundbar's input, the soundbar to HDMI_IN1
     soundbar.py select-only HDMI_IN1 only the soundbar (the launcher switches the TV itself)
+    soundbar.py follow 2             the TV now shows HDMI 2: apply the matching sound mode
     soundbar.py status               what is configured (never the token)
 """
 from __future__ import print_function
@@ -20,6 +21,7 @@ import ssl
 import subprocess
 import sys
 import threading
+import time
 
 try:
     from urllib.request import Request, urlopen
@@ -29,6 +31,7 @@ except ImportError:  # Python 2 on older webOS
 ROOT = os.environ.get('LUMA_ROOT', '/var/lib/webosbrew/lumahome')
 CONFIG = ROOT + '/soundbar.json'
 SOURCES = ('HDMI_IN1', 'HDMI_IN2')
+MODES = ('', 'STANDARD', 'SURROUND', 'GAME', 'MUSIC', 'DTS_VIRTUAL_X', 'ADAPTIVE')
 try:
     TEXT = (str, unicode)  # noqa: F821 - Python 2
 except NameError:
@@ -51,9 +54,10 @@ def valid(cfg):
             return False
         for item in inputs:
             if item.get('source') not in SOURCES or not isinstance(item.get('name'), TEXT) \
-                    or not 0 < len(item['name']) <= 40 or not isinstance(item.get('shown', True), bool):
+                    or not 0 < len(item['name']) <= 40 or not isinstance(item.get('shown', True), bool) \
+                    or item.get('mode', '') not in MODES:
                 return False
-        return True
+        return cfg.get('tv_mode', '') in MODES
     except (KeyError, TypeError, AttributeError):
         return False
 
@@ -77,7 +81,9 @@ def save(cfg):
     if not valid(cfg):
         raise ValueError('Invalid soundbar setup')
     keep = {'id': cfg['id'], 'host': cfg['host'], 'tv_input': cfg['tv_input'],
-            'inputs': [{'source': i['source'], 'name': i['name'], 'shown': i.get('shown', True)} for i in cfg['inputs']]}
+            'tv_mode': cfg.get('tv_mode', ''),
+            'inputs': [{'source': i['source'], 'name': i['name'], 'shown': i.get('shown', True),
+                        'mode': i.get('mode', 'GAME')} for i in cfg['inputs']]}
     tmp = CONFIG + '.tmp'
     with open(tmp, 'w') as target:
         json.dump(keep, target)
@@ -190,6 +196,7 @@ def select(source, cfg=None, switch=True):
                 command(cfg['host'], 'powerControl', power='powerOn')
             if command(cfg['host'], 'inputSelectControl', inputSource=source).get('success') is False:
                 raise IOError('The soundbar does not offer that input.')
+            set_mode(cfg, input_mode(cfg, source))
             return cfg['host']
         except (IOError, OSError, ValueError, socket.error):
             if attempt:
@@ -201,11 +208,45 @@ def select(source, cfg=None, switch=True):
             save(cfg)
 
 
+def input_mode(cfg, source):
+    return next((i.get('mode', 'GAME') for i in cfg['inputs'] if i['source'] == source), '')
+
+
+def set_mode(cfg, mode, wait=0.8):
+    """Sets a sound mode (the soundbar needs a moment after an input change); '' leaves it alone."""
+    if not mode:
+        return
+    time.sleep(wait)
+    try:
+        command(cfg['host'], 'soundModeControl', soundMode=mode)
+    except (IOError, OSError, ValueError, socket.error):
+        pass
+
+
+def follow(port, cfg=None):
+    """The TV changed input: on the soundbar's input, use the mode of what the soundbar plays; else the TV mode."""
+    cfg = cfg or load()
+    if cfg is None:
+        return
+    try:
+        if port == cfg['tv_input']:
+            source = command(cfg['host'], 'inputSelectControl').get('inputSource')
+            if source in SOURCES:
+                set_mode(cfg, input_mode(cfg, source), wait=0)
+        else:
+            set_mode(cfg, cfg.get('tv_mode', ''), wait=0)
+    except (IOError, OSError, ValueError, socket.error):
+        pass
+
+
 def main(argv):
     if len(argv) >= 2 and argv[1] == 'status':
         cfg = load()
         print(json.dumps({'configured': cfg is not None, 'tv_input': cfg['tv_input'] if cfg else None,
                           'inputs': cfg['inputs'] if cfg else []}))
+        return 0
+    if len(argv) >= 3 and argv[1] == 'follow':
+        follow(int(argv[2]) if argv[2].isdigit() else 0)
         return 0
     if len(argv) >= 3 and argv[1] in ('select', 'select-only'):
         try:

@@ -122,6 +122,9 @@ final class LumaRemoteOverlay {
     private void tvShows(String app) {
         String before = tvApp;
         tvApp = app;
+        // The soundbar's sound mode follows the input (Game for a console behind it, the TV mode elsewhere).
+        if (before != null && !before.equals(app) && !LumaLink.OVERLAY.equals(app) && !LumaLink.OVERLAY.equals(before))
+            SoundbarDirect.get(context).follow(LumaLink.hdmiPort(app));
         if (before != null && !before.equals(app) && !LumaLink.OVERLAY.equals(app)) panelUntil = 0;  // input changed
         boolean panel = LumaLink.OVERLAY.equals(app) || SystemClock.elapsedRealtime() < panelUntil;
         if (panel != webosQuickActive) Log.d(TAG, panel ? "LG panel opened" : "LG panel closed");

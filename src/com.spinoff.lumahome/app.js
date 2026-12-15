@@ -76,7 +76,7 @@
   if(id==='com.webos.app.home')return Luma.exec('/var/lib/webosbrew/lumahome/home-hook.sh stock').then(function(){Luma.hide();});
   if(id.indexOf('luma:app/')===0)return ha.service('luma_home','launch_app',null,{entry_id:ha.entryId,app:id.slice(9)});
   var wait=Promise.resolve();if(/^com\.webos\.app\.hdmi[12]$/.test(id)){handoff=true;selectedInput=id.slice(-1);localStorage.setItem('luma-last-input',selectedInput);if(previewActive){stopPreview();wait=delay(350);}}
-  return wait.then(function(){return Luma.prepareInput(id);}).then(function(){return Luma.luna('luna://com.webos.applicationManager/launch',{id:id});}).then(function(){return Luma.restoreInputVideo(id);}).then(function(){Luma.hide();}).catch(function(e){handoff=false;throw e;});
+  return wait.then(function(){return Luma.prepareInput(id);}).then(function(){return Luma.luna('luna://com.webos.applicationManager/launch',{id:id});}).then(function(){if(soundbarSetup&&/^com\.webos\.app\.hdmi[12]$/.test(id))Luma.exec('(/usr/bin/python /var/lib/webosbrew/lumahome/soundbar.py follow '+id.slice(-1)+' >/dev/null 2>&1 &) ; true').catch(function(){});return Luma.restoreInputVideo(id);}).then(function(){Luma.hide();}).catch(function(e){handoff=false;throw e;});
  }
  function preview(input){
   if(handoff)return;
@@ -329,5 +329,5 @@
  loadCatalog();loadSoundbar();
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.6.1',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.7.0',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

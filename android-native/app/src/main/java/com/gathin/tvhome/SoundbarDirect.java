@@ -45,6 +45,14 @@ final class SoundbarDirect {
     static final String SERVICE = "_samsungmsf._tcp";
     /** The soundbar's inputs that tiles can switch to, with neutral default names. */
     static final String[] INPUTS = {"HDMI_IN1", "HDMI_IN2"};
+    /** Sound modes the soundbar accepts over IP control, with their names; "" leaves the mode alone. */
+    static final String[] MODES = {"", "STANDARD", "SURROUND", "GAME", "MUSIC", "DTS_VIRTUAL_X", "ADAPTIVE"};
+    static final String[] MODE_NAMES = {"Unchanged", "Standard", "Surround", "Game", "Music", "DTS Virtual:X", "Adaptive Sound"};
+
+    static String modeName(String mode) {
+        for (int i = 0; i < MODES.length; i++) if (MODES[i].equals(mode)) return MODE_NAMES[i];
+        return mode;
+    }
     private static SoundbarDirect instance;
 
     interface Done { void done(boolean ok, String message); }
@@ -85,6 +93,13 @@ final class SoundbarDirect {
         prefs.edit().putString("name:" + source, clean.length() > 40 ? clean.substring(0, 40) : clean).apply();
         sync();
     }
+    /** The sound mode for a device behind the soundbar (Game by default: these are mostly consoles). */
+    String inputMode(String source) { return prefs.getString("mode:" + source, "GAME"); }
+    void setInputMode(String source, String mode) { prefs.edit().putString("mode:" + source, mode).apply(); sync(); }
+    /** The sound mode while the TV shows anything else (the Streamer, LG apps); "" leaves it alone. */
+    String tvMode() { return prefs.getString("tv_mode", ""); }
+    void setTvMode(String mode) { prefs.edit().putString("tv_mode", mode).apply(); sync(); }
+
     boolean inputShown(String source) { return prefs.getBoolean("show:" + source, true); }
     void setInputShown(String source, boolean shown) { prefs.edit().putBoolean("show:" + source, shown).apply(); sync(); }
 
@@ -106,8 +121,10 @@ final class SoundbarDirect {
         if (!configured()) return JSONObject.NULL;
         JSONArray inputs = new JSONArray();
         for (String source : INPUTS)
-            inputs.put(LgDirect.json("source", source, "name", inputName(source), "shown", inputShown(source)));
-        return LgDirect.json("id", prefs.getString("id", ""), "host", host(), "tv_input", tvInput(), "inputs", inputs);
+            inputs.put(LgDirect.json("source", source, "name", inputName(source), "shown", inputShown(source),
+                    "mode", inputMode(source)));
+        return LgDirect.json("id", prefs.getString("id", ""), "host", host(), "tv_input", tvInput(), "inputs", inputs,
+                "tv_mode", tvMode());
     }
 
     /** Tells a linked TV about the change. */
@@ -139,6 +156,7 @@ final class SoundbarDirect {
                     }
                     JSONObject result = call("inputSelectControl", LgDirect.json("inputSource", source));
                     if (!result.optBoolean("success", true)) throw new IllegalStateException("The soundbar does not offer that input.");
+                    applyMode(inputMode(source));
                     post(done, true, null);
                     return;
                 } catch (IpControlOff off) {
@@ -152,6 +170,35 @@ final class SoundbarDirect {
                 }
             }
             post(done, false, error == null ? "The soundbar was not found on the network." : error);
+        });
+    }
+
+    /** Sets a sound mode; the soundbar needs a moment after an input change before it takes one. */
+    private void applyMode(String mode) {
+        if (mode == null || mode.isEmpty()) return;
+        try {
+            Thread.sleep(800);
+            call("soundModeControl", LgDirect.json("soundMode", mode));
+        } catch (Exception e) {
+            Log.d(TAG, "sound mode " + mode + " not applied: " + e.getMessage());
+        }
+    }
+
+    /** The TV changed input: on the soundbar's input, use the mode of whatever the soundbar plays; anywhere else,
+     *  the TV mode. Quietly does nothing when no mode is set or the soundbar is away. */
+    void follow(int tvPort) {
+        if (!configured()) return;
+        worker.execute(() -> {
+            try {
+                if (tvPort == tvInput()) {
+                    String source = call("inputSelectControl", new JSONObject()).optString("inputSource");
+                    for (String known : INPUTS) if (known.equals(source)) applyMode(inputMode(known));
+                } else {
+                    applyMode(tvMode());
+                }
+            } catch (Exception e) {
+                Log.d(TAG, "follow failed: " + e.getMessage());
+            }
         });
     }
 

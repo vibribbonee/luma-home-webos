@@ -658,8 +658,11 @@ final class LumaHome {
                 }).show()));
         for (String source : SoundbarDirect.INPUTS) {
             String plug = source.replace("HDMI_IN", "Soundbar HDMI ");
-            rows.add(new Row(plug + " · " + (bar.inputShown(source) ? bar.inputName(source) : "Hidden"), () -> editSoundbarInput(source)));
+            rows.add(new Row(plug + " · " + (bar.inputShown(source) ? bar.inputName(source) + " · " + SoundbarDirect.modeName(bar.inputMode(source)) : "Hidden"),
+                    () -> editSoundbarInput(source)));
         }
+        rows.add(new Row("Sound for the TV and Streamer · " + SoundbarDirect.modeName(bar.tvMode()), () ->
+                chooseSoundMode("Sound for the TV and Streamer", bar.tvMode(), mode -> { bar.setTvMode(mode); showSoundbarSettings(); })));
         rows.add(new Row("Forget the soundbar", () -> {
             bar.forget();
             buildTiles(true);
@@ -671,9 +674,15 @@ final class LumaHome {
     private void editSoundbarInput(String source) {
         SoundbarDirect bar = SoundbarDirect.get(activity);
         String plug = source.replace("HDMI_IN", "Soundbar HDMI ");
-        String[] options = {"Rename (" + bar.inputName(source) + ")", bar.inputShown(source) ? "Hide its tile" : "Show its tile"};
+        String[] options = {"Rename (" + bar.inputName(source) + ")", "Sound mode · " + SoundbarDirect.modeName(bar.inputMode(source)),
+                bar.inputShown(source) ? "Hide its tile" : "Show its tile"};
         LumaPanel.dialog(activity).setTitle(plug).setItems(options, (d, which) -> {
-            if (which == 0) {
+            if (which == 1) {
+                chooseSoundMode("Sound mode for " + bar.inputName(source), bar.inputMode(source), mode -> {
+                    bar.setInputMode(source, mode);
+                    showSoundbarSettings();
+                });
+            } else if (which == 0) {
                 edit("Name for " + plug, bar.inputName(source), false, value -> {
                     if (!value.trim().isEmpty()) bar.setInputName(source, value);
                     buildTiles(true);
@@ -685,6 +694,13 @@ final class LumaHome {
                 showSoundbarSettings();
             }
         }).setNegativeButton("Back", (d, b) -> showSoundbarSettings()).show();
+    }
+
+    private void chooseSoundMode(String title, String current, Consumer<String> chosen) {
+        String[] names = SoundbarDirect.MODE_NAMES.clone();
+        for (int i = 0; i < names.length; i++) if (SoundbarDirect.MODES[i].equals(current)) names[i] = names[i] + " ✓";
+        LumaPanel.dialog(activity).setTitle(title).setItems(names, (d, which) -> chosen.accept(SoundbarDirect.MODES[which]))
+                .setNegativeButton("Back", (d, b) -> showSoundbarSettings()).show();
     }
 
     private void explainSoundbar() {

@@ -1,7 +1,7 @@
 #!/usr/bin/python
 """Cycle the two HDMI inputs without opening LG's source picker. Entirely on the TV: no Home Assistant."""
 from __future__ import print_function
-import fcntl,json,subprocess
+import fcntl,json,os,subprocess
 
 ROOT='/var/lib/webosbrew/lumahome'
 
@@ -18,6 +18,10 @@ def luna(method,body):
 def select_input(port):
     # Switch right away; a device behind that input (a soundbar, a console) waking up never holds this up.
     luna('com.webos.applicationManager/launch',{'id':'com.webos.app.hdmi'+str(port)})
+    # Then let a soundbar's sound mode follow, in the background (it may be asleep).
+    if os.path.exists(ROOT+'/soundbar.json'):
+        subprocess.Popen(['/usr/bin/python',ROOT+'/soundbar.py','follow',str(port)],
+                         stdout=open(os.devnull,'wb'),stderr=open(os.devnull,'wb'))
 
 def main():
     with open(ROOT+'/input-cycle.lock','a') as lock:
