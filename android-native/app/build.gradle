@@ -3,6 +3,10 @@ plugins {
 }
 
 android {
+    lint {
+        // Untranslated strings fall back to English; that is not worth failing a build over.
+        warning 'MissingTranslation'
+    }
     namespace 'com.gathin.tvhome'
     compileSdk 34
 
@@ -13,8 +17,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('dev.lumax.nativepreview')
         minSdk 26
         targetSdk 34
-        versionCode 53
-        versionName '0.4.1-native-preview'
+        versionCode 54
+        versionName '0.4.2-native-preview'
     }
 
     signingConfigs {

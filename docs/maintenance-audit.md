@@ -20,7 +20,7 @@ This is a development checkpoint, not a release or a claim of complete hardware 
 
 ## Remaining priorities
 
-1. Finish the direct-pairing platform adapters, discovery/reconnect, pairing UI and offline hardware checks. The peer transport remains an uninstalled prototype.
+1. ~~Finish direct pairing.~~ Done in 0.5.0 as the direct link (docs/direct-link.md); the `peer/` prototype was removed.
 2. Test physical Home/mic gestures and navigation with both remotes on both HDMI inputs, including changing input while a panel is open and sleep/wake. Injected commands are not proof of these gestures.
 3. Package matching versions and verify a hardware update/rollback before releasing these maintenance changes.
 4. Replace the index-based Android settings action dispatch with stable action identifiers as that screen changes; extract connection and preference responsibilities incrementally rather than rewriting the launcher.

@@ -247,6 +247,8 @@ final class LumaUpdate {
     }
 
     /** Android asks to confirm the install; show its screen when it does. */
+    // Before Android 13 the flag does not exist and is not needed; from 13 it is passed (RECEIVER_NOT_EXPORTED).
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
     private void registerConfirmation() {
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {

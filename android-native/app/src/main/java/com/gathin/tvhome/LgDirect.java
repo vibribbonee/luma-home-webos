@@ -87,9 +87,14 @@ final class LgDirect {
     }
 
     /** Launches an LG app the same way Home Assistant does: through the Luma Home TV app. */
+    /** Launches an LG app through Luma Home when it is on the TV (it closes its overlays first), else with the
+     *  TV's own launcher. */
     void launchApp(String appId, Done done) {
         request("system.launcher/launch", json("id", "com.spinoff.lumahome",
-                "params", json("luma", "app", "app_id", appId)), done);
+                "params", json("luma", "app", "app_id", appId)), (ok, error) -> {
+            if (ok) { done.done(true, null); return; }
+            request("system.launcher/launch", json("id", appId), done);
+        });
     }
 
     void request(String uri, JSONObject payload, Done done) {
@@ -485,7 +490,7 @@ final class LgDirect {
 
     private JSONObject manifest() throws Exception {
         try (InputStream in = context.getResources().openRawResource(R.raw.lg_register)) {
-            return new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return new JSONObject(new String(Streams.readAll(in), StandardCharsets.UTF_8));
         }
     }
 

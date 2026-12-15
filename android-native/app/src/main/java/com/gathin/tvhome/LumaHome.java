@@ -112,6 +112,7 @@ final class LumaHome {
 
     void resume() {
         active = true;
+        if (directLinked()) LgCatalog.get(activity).refresh(false, () -> { tileSignature = null; buildTiles(true); });
         update.checkDaily(release -> {
             if (active && release != null) message("LumaX " + release.version + " is available in Settings → Software update.");
         });
@@ -361,13 +362,16 @@ final class LumaHome {
             return;
         }
         JSONObject shared = sharedSettings();
-        JSONArray catalog = haTv ? array(config.opt("catalog")) : new JSONArray();
+        // Linked: the TV's own app list (no Home Assistant). Otherwise the room's catalog from Home Assistant.
+        boolean directApps = directLinked() && LgCatalog.get(activity).apps().length() > 0;
+        JSONArray catalog = directApps ? LgCatalog.get(activity).apps() : haTv ? array(config.opt("catalog")) : new JSONArray();
+        JSONObject directIcons = directApps ? LgCatalog.get(activity).icons() : null;
         int port = streamerPort();
         int other = port == 2 ? 1 : 2;
         String inputLabel = shared.optString("hdmi" + other, "HDMI " + other);
         StringBuilder soundbarSignature = new StringBuilder(bar.tvInput() + ":");
         for (String[] t : soundbarTiles) soundbarSignature.append(t[0]).append('=').append(t[1]).append(';');
-        String signature = catalog + "|" + other + "|" + inputLabel + "|" + config.optString("tv_id") + "|" + soundbarSignature;
+        String signature = catalog + "|" + (directIcons == null ? "" : directIcons.length()) + "|" + other + "|" + inputLabel + "|" + config.optString("tv_id") + "|" + soundbarSignature;
         if (signature.equals(tileSignature)) return;
         tileSignature = signature;
         ArrayList<AppAdapter.Entry> next = new ArrayList<>();
@@ -379,7 +383,8 @@ final class LumaHome {
             if (app == null) continue;
             String id = app.optString("id");
             if (!app.optBoolean("visible", true) || !id.matches("[A-Za-z0-9._-]+") || id.startsWith("com.webos.app.hdmi")) continue;
-            String icon = iconTv.equals(config.optString("tv_id")) ? lgIcons.optString(id) : null;
+            String icon = directIcons != null ? directIcons.optString(id, null)
+                    : iconTv.equals(config.optString("tv_id")) ? lgIcons.optString(id) : null;
             next.add(tile("app." + id, app.optString("title", id), id, 0, icon));
         }
         tiles = next;
@@ -567,6 +572,7 @@ final class LumaHome {
             HomeKeyService.applyLink();
             if (ok) {
                 message("Linked with the LG TV.");
+                LgCatalog.get(activity).refresh(true, () -> { tileSignature = null; buildTiles(true); });
                 if (!cache.getBoolean(LumaRemoteOverlay.ENABLED, false))
                     message("Turn on Home button shortcuts under Remote and assistant to use Home over other inputs.");
                 buildTiles(true);
@@ -583,6 +589,7 @@ final class LumaHome {
                 .setMessage("LumaX and the TV will work on their own again. You can link them again any time.")
                 .setPositiveButton("Unlink", (d, b) -> LumaLink.get(activity).unlink((ok, error) -> {
                     HomeKeyService.applyLink();
+                    LgCatalog.get(activity).forget();
                     message(ok ? "Unlinked." : "Unlinked here; the TV could not be reached, so unlink it there too.");
                     if (active) { buildTiles(true); showLgSettings(); }
                 }))

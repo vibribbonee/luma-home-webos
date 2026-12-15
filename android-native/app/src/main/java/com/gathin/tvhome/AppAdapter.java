@@ -183,6 +183,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final boolean dockTitle;
     /** The owner's saved order (reorder button, Order): key -> rank. Empty when there is none or it no longer applies. */
     private Map<String, Integer> savedRanks = Collections.emptyMap();
+    /** savedRanks plus the places soundbar tiles took over (inheritRanks), for the reload in progress. */
+    private Map<String, Integer> effectiveRanks = Collections.emptyMap();
     /** Dock size recorded with the saved order (Order.docked), or -1: then dock_apps says which tiles are docked. */
     private int savedDocked = -1;
     /** Reorder mode: no empty dock slots, so every position holds a tile that can move. */
@@ -322,9 +324,11 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
         }
         for (Entry tile : remote) if (!removed.contains(tile.pkg)) fresh.add(tile);
+        Map<String, Integer> ranks = inheritRanks(savedRanks, remote);
+        effectiveRanks = ranks;
         Collections.sort(fresh, (a, b) -> {
             // The owner's own order first; tiles it does not know (new installs) follow by the rule below.
-            int saved = Order.compare(savedRanks, a.component.flattenToShortString(), b.component.flattenToShortString());
+            int saved = Order.compare(ranks, a.component.flattenToShortString(), b.component.flattenToShortString());
             if (saved != 0) return saved;
             int fa = favourites.indexOf(a.pkg), fb = favourites.indexOf(b.pkg);
             if (fa >= 0 || fb >= 0) {
@@ -597,6 +601,27 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return isLibraryAt(position) ? Long.MIN_VALUE : items.get(position).component.flattenToShortString().hashCode();
     }
 
+    /** Tiles of the devices behind a soundbar take over the saved place (dock slot included) of the plain HDMI
+     *  tile they replace, so setting up a soundbar does not move that input out of the dock. */
+    static Map<String, Integer> inheritRanks(Map<String, Integer> saved, List<Entry> remote) {
+        String soundbarPrefix = LumaHome.REMOTE + "soundbar.", inputPrefix = LumaHome.REMOTE + "input";
+        Integer inputRank = null;
+        boolean inputShown = false;
+        for (Entry e : remote) if (e.pkg.startsWith(inputPrefix)) inputShown = true;
+        if (inputShown) return saved;
+        for (Map.Entry<String, Integer> e : saved.entrySet())
+            if (e.getKey().startsWith(inputPrefix) && (inputRank == null || e.getValue() < inputRank)) inputRank = e.getValue();
+        if (inputRank == null) return saved;
+        Map<String, Integer> out = null;
+        for (Entry e : remote) {
+            String key = e.component.flattenToShortString();
+            if (!e.pkg.startsWith(soundbarPrefix) || saved.containsKey(key)) continue;
+            if (out == null) out = new java.util.HashMap<>(saved);
+            out.put(key, inputRank);
+        }
+        return out == null ? saved : out;
+    }
+
     /** Uses this saved order and dock size from the next reload() (Order.ranks, Order.docked). */
     void setSavedOrder(Map<String, Integer> ranks, int docked) {
         savedRanks = ranks;
@@ -609,7 +634,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      */
     private boolean isDocked(Entry e) {
         if (savedDocked < 0) return favourites.contains(e.pkg);
-        Integer rank = savedRanks.get(e.component.flattenToShortString());
+        Integer rank = effectiveRanks.get(e.component.flattenToShortString());
         return rank != null && rank < savedDocked;
     }
 

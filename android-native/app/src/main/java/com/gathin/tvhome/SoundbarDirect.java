@@ -224,7 +224,7 @@ final class SoundbarDirect {
             if (status == 400) throw new BadRequest();
             if (status != 200) throw new IllegalStateException("The soundbar answered " + status + ".");
             try (InputStream in = connection.getInputStream()) {
-                return new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                return new JSONObject(new String(Streams.readAll(in), StandardCharsets.UTF_8));
             }
         } finally {
             connection.disconnect();
@@ -372,7 +372,7 @@ final class SoundbarDirect {
             connection.setConnectTimeout(2000);
             connection.setReadTimeout(3000);
             try (InputStream in = connection.getInputStream()) {
-                JSONObject device = new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8)).optJSONObject("device");
+                JSONObject device = new JSONObject(new String(Streams.readAll(in), StandardCharsets.UTF_8)).optJSONObject("device");
                 return device == null ? new JSONObject() : device;
             } finally {
                 connection.disconnect();
