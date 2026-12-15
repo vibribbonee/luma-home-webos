@@ -68,8 +68,11 @@
  function launch(id){cancelAuto();
   if(id.indexOf('soundbar:')===0&&soundbarSetup){var source=id.slice(9);if(!/^HDMI_IN[12]$/.test(source))return Promise.reject(Error('Unknown soundbar input.'));
    // The soundbar switches over its own IP control while the TV changes input; neither waits for the other.
-   Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/soundbar.py select-only '+source).then(function(raw){var r={};try{r=JSON.parse(raw);}catch(_){}if(r.ok===false)say(r.error||'The soundbar did not switch.');}).catch(function(){});
-   return launch('com.webos.app.hdmi'+soundbarSetup.tv_input);}
+   var tvInput=launch('com.webos.app.hdmi'+soundbarSetup.tv_input);
+   // Then the soundbar, detached: a sleeping or unreachable soundbar never holds up the input switch.
+   Luma.exec('(/usr/bin/python /var/lib/webosbrew/lumahome/soundbar.py select-only '+source+' >/tmp/lumahome-soundbar.json 2>&1 &) ; true').catch(function(){});
+   setTimeout(function(){Luma.exec('cat /tmp/lumahome-soundbar.json 2>/dev/null').then(function(raw){var r={};try{r=JSON.parse(raw);}catch(_){}if(r.ok===false)say(r.error||'The soundbar did not switch.');}).catch(function(){});},9000);
+   return tvInput;}
   if(id==='com.webos.app.home')return Luma.exec('/var/lib/webosbrew/lumahome/home-hook.sh stock').then(function(){Luma.hide();});
   if(id.indexOf('luma:app/')===0)return ha.service('luma_home','launch_app',null,{entry_id:ha.entryId,app:id.slice(9)});
   var wait=Promise.resolve();if(/^com\.webos\.app\.hdmi[12]$/.test(id)){handoff=true;selectedInput=id.slice(-1);localStorage.setItem('luma-last-input',selectedInput);if(previewActive){stopPreview();wait=delay(350);}}
@@ -326,5 +329,5 @@
  loadCatalog();loadSoundbar();
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.6.0',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.6.1',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

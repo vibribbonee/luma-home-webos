@@ -1,11 +1,7 @@
 #!/usr/bin/python
-"""Cycle the two HDMI inputs without opening LG's source picker."""
+"""Cycle the two HDMI inputs without opening LG's source picker. Entirely on the TV: no Home Assistant."""
 from __future__ import print_function
 import fcntl,json,subprocess
-try:
-    from urllib.request import HTTPRedirectHandler,Request,build_opener
-except ImportError:
-    from urllib2 import HTTPRedirectHandler,Request,build_opener
 
 ROOT='/var/lib/webosbrew/lumahome'
 
@@ -19,25 +15,8 @@ def luna(method,body):
     try:return json.loads(raw)
     except ValueError:return {}
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self,*args,**kwargs):return None
-
 def select_input(port):
-    try:
-        pairing=json.load(open(ROOT+'/connection.json'))
-        address=pairing['last_url']
-        try:
-            endpoint=json.load(open(ROOT+'/ha-endpoint.json'))
-            if endpoint['uuid']==pairing['uuid']:address=endpoint['url']
-        except (IOError,ValueError,KeyError):pass
-        data=json.dumps({'tv_id':pairing['tv_id'],'input':port}).encode('utf-8')
-        request=Request(address+'/api/services/luma_home/select_input',data,
-                        {'Authorization':'Bearer '+pairing['token'],'Content-Type':'application/json'})
-        response=build_opener(NoRedirect()).open(request,timeout=2)
-        try:
-            if response.getcode()==200:return
-        finally:response.close()
-    except Exception:pass
+    # Switch right away; a device behind that input (a soundbar, a console) waking up never holds this up.
     luna('com.webos.applicationManager/launch',{'id':'com.webos.app.hdmi'+str(port)})
 
 def main():

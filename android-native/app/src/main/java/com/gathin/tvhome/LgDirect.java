@@ -101,7 +101,28 @@ final class LgDirect {
         if (!enabled()) { main.post(() -> done.accept(null, "Direct LG control is off.")); return; }
         worker.execute(() -> {
             String error = null;
+            // The saved address first, straight away; a network search (2.5 s) only when that fails.
+            List<Target> tried = new ArrayList<>();
+            String uuid = prefs.getString("uuid", ""), host = host();
+            if (!uuid.isEmpty() && !host.isEmpty()) {
+                Target saved = new Target(uuid, host);
+                tried.add(saved);
+                try {
+                    JSONObject body = send(saved, uri, payload);
+                    JSONObject result = body == null ? new JSONObject() : body;
+                    main.post(() -> done.accept(result, null));
+                    return;
+                } catch (PairingRefused e) {
+                    String why = e.getMessage();
+                    main.post(() -> done.accept(null, why));
+                    return;
+                } catch (Exception e) {
+                    error = e.getMessage();
+                    Log.d(TAG, "request via saved " + host + " failed: " + e);
+                }
+            }
             for (Target target : candidates()) {
+                if (tried.stream().anyMatch(t -> t.host.equals(target.host) && t.uuid.equals(target.uuid))) continue;
                 try {
                     JSONObject body = send(target, uri, payload);
                     remember(target);

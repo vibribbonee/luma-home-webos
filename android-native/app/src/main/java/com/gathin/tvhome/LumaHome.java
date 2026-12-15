@@ -420,7 +420,12 @@ final class LumaHome {
     private void launch(String app, int port) {
         LgDirect lg = LgDirect.get(activity);
         if (!lg.enabled()) { launchViaHomeAssistant(app, port, null); return; }
-        LgDirect.Done done = (ok, error) -> { if (!ok) launchViaHomeAssistant(app, port, error); };
+        // Linked: everything stays between the devices; only an unlinked setup falls back to Home Assistant.
+        LgDirect.Done done = (ok, error) -> {
+            if (ok) return;
+            if (directLinked()) message(error == null ? "The TV did not answer." : error);
+            else launchViaHomeAssistant(app, port, error);
+        };
         if (port != 0) lg.switchInput(port, done);
         else lg.launchApp(app, done);
     }
