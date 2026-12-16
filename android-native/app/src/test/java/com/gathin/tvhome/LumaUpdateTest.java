@@ -48,4 +48,14 @@ public class LumaUpdateTest {
         assertFalse(LumaUpdate.sameSigners(new HashSet<>(Arrays.asList("a")), new HashSet<>(Arrays.asList("b"))));
         assertFalse(LumaUpdate.sameSigners(Collections.emptySet(), Collections.emptySet()));
     }
+
+    @Test public void newestTvAppSkipsPreviewsAndDrafts() throws Exception {
+        JSONArray releases = new JSONArray("[" +
+                "{\"prerelease\":true,\"assets\":[{\"name\":\"com.spinoff.lumahome_0.9.0_all.ipk\"}]}," +
+                "{\"draft\":true,\"assets\":[{\"name\":\"com.spinoff.lumahome_0.8.5_all.ipk\"}]}," +
+                "{\"assets\":[{\"name\":\"com.spinoff.lumahome.overlay_0.8.0_all.ipk\"},{\"name\":\"com.spinoff.lumahome_0.7.10_all.ipk\"}]}," +
+                "{\"assets\":[{\"name\":\"com.spinoff.lumahome_0.7.9_all.ipk\"}]}]");
+        assertEquals("0.7.10", LumaUpdate.newestTv(releases));
+        assertEquals("", LumaUpdate.newestTv(new JSONArray("[]")));
+    }
 }

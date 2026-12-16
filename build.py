@@ -47,6 +47,8 @@ if __name__=='__main__':
     for path in (ROOT/'tools').glob('*'):
         if path.suffix in ('.sh','.py','.js'):shutil.copy2(path,runtime/path.name)
     shutil.copytree(ROOT/'vendor/ws',runtime/'vendor/ws',dirs_exist_ok=True)
+    # LumaX shows when a newer TV app is out; the TV tells it which one it runs over the direct link.
+    (runtime/'VERSION').write_text(json.loads((ROOT/'src/com.spinoff.lumahome/appinfo.json').read_text())['version']+'\n')
     # The TV reinstalls its root helpers whenever this changes (runtime.js / setup.sh), so every update
     # that touches a helper reaches the TV; no hand-kept version number to forget.
     import hashlib

@@ -38,6 +38,10 @@ X-Luma-Signature: hex(HMAC-SHA256(secret, time + "\n" + nonce + "\n" + path + "\
 LumaX rejects a request whose time is more than 60 s off, whose nonce it has seen in the last two minutes,
 or whose signature does not match. Bodies are JSON, at most 16 KiB.
 
+Every body the TV sends also carries `tv_version` (the Luma Home version installed on the TV). LumaX keeps
+the last one and, in **Settings → TV app**, says when a newer Luma Home is released and can open the Homebrew
+Channel on the TV to install it.
+
 | Path | Body | Effect |
 |---|---|---|
 | `POST /v1/ping` | `{}` | `{id, name, version, input}` — health check |

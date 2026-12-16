@@ -83,6 +83,15 @@ def save(link):
     os.rename(tmp, LINK)
 
 
+def tv_version():
+    """The Luma Home version installed on this TV (written next to the helpers by build.py)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'VERSION')) as handle:
+            return handle.read().strip()
+    except (IOError, OSError):
+        return ''
+
+
 def signature(secret, stamp, nonce, path, body):
     message = (stamp + '\n' + nonce + '\n' + path + '\n' + body).encode('utf-8')
     return hmac.new(secret.encode('utf-8'), message, hashlib.sha256).hexdigest()
@@ -93,7 +102,11 @@ def call(path, body=None, timeout=1.5, link=None):
     link = link or load()
     if link is None:
         raise IOError('Not linked with LumaX')
-    data = json.dumps(body or {}, separators=(',', ':'))
+    body = dict(body or {})
+    version = tv_version()
+    if version:
+        body.setdefault('tv_version', version)  # LumaX shows when a newer TV app is out
+    data = json.dumps(body, separators=(',', ':'))
     stamp = str(int(time.time()))
     nonce = binascii.hexlify(os.urandom(16)).decode('ascii')
     request = Request('http://%s:%d%s' % (link['host'], link['port'], path), data.encode('utf-8'), {

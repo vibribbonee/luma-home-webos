@@ -114,7 +114,9 @@ final class LumaHome {
         active = true;
         if (directLinked()) LgCatalog.get(activity).refresh(false, () -> { tileSignature = null; buildTiles(true); });
         update.checkDaily(release -> {
-            if (active && release != null) message("LumaX " + release.version + " is available in Settings → Software update.");
+            if (!active) return;
+            if (release != null) message("LumaX " + release.version + " is available in Settings → Software update.");
+            else if (tvUpdate() != null) message("Luma Home " + tvUpdate() + " is out for the TV: Settings → TV app.");
         });
         HomeKeyService.applyLumaHomeShortcut();
         if (!preferences.optString("token").isEmpty()) connect();
@@ -478,6 +480,9 @@ final class LumaHome {
     void showSettings() {
         LumaLink link = LumaLink.get(activity);
         List<Row> rows = new ArrayList<>();
+        int toDo = 0;
+        for (SetupStep step : setupSteps()) if (step.needed && !step.done) toDo++;
+        rows.add(new Row("Setup · " + (toDo == 0 ? "All done" : toDo + (toDo == 1 ? " step" : " steps") + " to do"), this::showSetup));
         rows.add(new Row("LG TV · " + lgStatus(link), this::showLgSettings));
         rows.add(new Row("Home Assistant · " + (socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
                 : preferences.optString("url").isEmpty() ? "Not set up" : "Not connected"), this::showHomeAssistantSettings));
@@ -489,7 +494,71 @@ final class LumaHome {
         rows.add(new Row("Android Home app", () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
         LumaUpdate.Release pending = update.available();
         rows.add(new Row(pending == null ? "Software update · Check now" : "Software update · Install " + pending.version, this::softwareUpdate));
+        if (link.linked() && !link.tvAppVersion().isEmpty()) {
+            String tv = tvUpdate();
+            rows.add(new Row("TV app · " + (tv == null ? "Luma Home " + link.tvAppVersion() + ", up to date"
+                    : "Luma Home " + tv + " available (TV has " + link.tvAppVersion() + ")"), this::tvAppUpdate));
+        }
         showRows("Settings", rows, null);
+    }
+
+    private static final class SetupStep {
+        final String label; final boolean done, needed; final Runnable action;
+        SetupStep(String label, boolean done, boolean needed, Runnable action) {
+            this.label = label; this.done = done; this.needed = needed; this.action = action;
+        }
+    }
+
+    /** What a working LumaX needs, in the order to do it, then the optional extras. */
+    private List<SetupStep> setupSteps() {
+        LumaLink link = LumaLink.get(activity);
+        boolean linked = directLinked();
+        List<SetupStep> steps = new ArrayList<>();
+        steps.add(new SetupStep("Remote helper on (Home and Input buttons)", HomeKeyService.isRunning(), true, () -> {
+            Intent settings = SystemSettings.intent(activity, Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            if (settings == null) { message("Turn on LumaX in Android's Accessibility settings."); return; }
+            message("Turn on LumaX's Home key helper.");
+            activity.startActivity(settings);
+        }));
+        steps.add(new SetupStep("Linked with the LG TV", linked, true, this::showLgSettings));
+        steps.add(new SetupStep("Luma Home on the TV", linked && link.tvHasLuma(), true, () -> {
+            if (!linked) { message("Link with the LG TV first."); return; }
+            LumaPanel.dialog(activity).setTitle("Luma Home on the TV")
+                    .setMessage("Install Luma Home from the TV's Homebrew Channel. It switches inputs instantly and "
+                            + "lets the TV's remote open LumaX.")
+                    .setPositiveButton("Open on the TV", (dialog, button) -> LgDirect.get(activity).launchApp(
+                            "org.webosbrew.hbchannel", (ok, error) -> { if (!ok) message("The TV did not answer."); }))
+                    .setNegativeButton("Later", null).show();
+        }));
+        steps.add(new SetupStep("TV app up to date", !linked || link.tvAppVersion().isEmpty() || tvUpdate() == null,
+                true, this::tvAppUpdate));
+        steps.add(new SetupStep("LumaX up to date", update.available() == null, true, this::softwareUpdate));
+        steps.add(new SetupStep("Soundbar (optional)", SoundbarDirect.get(activity).configured(), false, this::showSoundbarSettings));
+        steps.add(new SetupStep("Home Assistant for Room controls (optional)", paired(), false, this::showHomeAssistantSettings));
+        return steps;
+    }
+
+    private void showSetup() {
+        List<Row> rows = new ArrayList<>();
+        for (SetupStep step : setupSteps())
+            rows.add(new Row((step.done ? "✓  " : step.needed ? "•  " : "○  ") + step.label, step.action));
+        showRows("Setup", rows, this::showSettings);
+    }
+
+    /** A newer Luma Home for the TV than the one it last reported, or null. */
+    private String tvUpdate() {
+        LumaLink link = LumaLink.get(activity);
+        return link.linked() ? update.tvUpdate(link.tvAppVersion()) : null;
+    }
+
+    private void tvAppUpdate() {
+        String tv = tvUpdate();
+        if (tv == null) { message("The TV has the newest Luma Home."); return; }
+        LumaPanel.dialog(activity).setTitle("Luma Home " + tv + " for the TV")
+                .setMessage("The TV installs it from the Homebrew Channel: open it, choose Luma Home, then Update.")
+                .setPositiveButton("Open on the TV", (dialog, button) -> LgDirect.get(activity).launchApp(
+                        "org.webosbrew.hbchannel", (ok, error) -> { if (!ok) message("The TV did not answer."); }))
+                .setNegativeButton("Later", null).show();
     }
 
     private String lgStatus(LumaLink link) {

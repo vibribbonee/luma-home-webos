@@ -47,6 +47,7 @@ final class LumaUpdate {
     static final String RELEASES_URL =
             "https://api.github.com/repos/vibribbonee/luma-home-webos/releases?per_page=20";
     private static final Pattern ASSET = Pattern.compile("lumax-native-preview_(\\d+(?:\\.\\d+)*)\\.apk");
+    private static final Pattern TV_ASSET = Pattern.compile("com\\.spinoff\\.lumahome_(\\d+(?:\\.\\d+)*)_all\\.ipk");
     private static final long CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000;
     private static final long MAX_APK_BYTES = 80L * 1024 * 1024;
     private static final String PREFS = "lumax-update";
@@ -73,6 +74,13 @@ final class LumaUpdate {
     }
 
     Release available() { return available; }
+    /** The newest Luma Home TV app released, from the last check; empty when unknown. */
+    String tvLatest() { return prefs.getString("tv_latest", ""); }
+    /** A newer TV app than {@code onTv}, or null. */
+    String tvUpdate(String onTv) {
+        String latest = tvLatest();
+        return !onTv.isEmpty() && !latest.isEmpty() && compare(latest, onTv) > 0 ? latest : null;
+    }
 
     /** Check at most once a day; report a newer release to {@code found}. */
     void checkDaily(Consumer<Release> found) {
@@ -88,8 +96,10 @@ final class LumaUpdate {
         String installed = installedVersion();
         worker.execute(() -> {
             try {
-                Release release = newest(new JSONArray(get(RELEASES_URL)), installed);
-                prefs.edit().putLong("checked", System.currentTimeMillis()).apply();
+                JSONArray releases = new JSONArray(get(RELEASES_URL));
+                Release release = newest(releases, installed);
+                prefs.edit().putLong("checked", System.currentTimeMillis())
+                        .putString("tv_latest", newestTv(releases)).apply();
                 main.post(() -> { busy = false; available = release; found.accept(release); });
             } catch (IOException | JSONException | RuntimeException error) {
                 main.post(() -> { busy = false; failed.accept("Could not check for updates."); });
@@ -148,6 +158,22 @@ final class LumaUpdate {
                 if (best == null || compare(version, best.version) > 0) {
                     best = new Release(version, asset.optString("browser_download_url"), asset.optLong("size"));
                 }
+            }
+        }
+        return best;
+    }
+
+    /** The newest Luma Home TV app in full (non-preview) releases; empty when there is none. */
+    static String newestTv(JSONArray releases) {
+        String best = "";
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject release = releases.optJSONObject(i);
+            if (release == null || release.optBoolean("draft") || release.optBoolean("prerelease")) continue;
+            JSONArray assets = release.optJSONArray("assets");
+            for (int j = 0; assets != null && j < assets.length(); j++) {
+                JSONObject asset = assets.optJSONObject(j);
+                Matcher match = TV_ASSET.matcher(asset == null ? "" : asset.optString("name"));
+                if (match.matches() && (best.isEmpty() || compare(match.group(1), best) > 0)) best = match.group(1);
             }
         }
         return best;

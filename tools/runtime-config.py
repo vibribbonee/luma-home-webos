@@ -35,6 +35,9 @@ def main():
         # Only LumaX sends this, through the TV's own paired LG control channel (docs/direct-link.md).
         lumax_link.save(data['link'])
         if data['link'] is None:current['lumax_enabled']=False
+        else:
+            try:lumax_link.call('/v1/ping',timeout=1.0)  # so LumaX knows this TV's app version straight away
+            except IOError:pass
     if 'soundbar' in data:
         # Set up in LumaX: which soundbar (by device id), the TV input it is on, a name per soundbar input.
         soundbar.save(data['soundbar'])

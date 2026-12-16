@@ -86,7 +86,6 @@ final class LgDirect {
         request("tv/switchInput", json("inputId", "HDMI_" + port), done);
     }
 
-    /** Launches an LG app the same way Home Assistant does: through the Luma Home TV app. */
     /** Launches an LG app through Luma Home when it is on the TV (it closes its overlays first), else with the
      *  TV's own launcher. */
     void launchApp(String appId, Done done) {

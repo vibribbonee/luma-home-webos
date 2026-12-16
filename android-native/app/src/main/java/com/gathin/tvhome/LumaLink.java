@@ -67,6 +67,12 @@ final class LumaLink {
     /** Tap Home opens the launcher (true) or room controls (false); shared with the TV. */
     boolean homeSwap() { return prefs.getBoolean("home_swap", true); }
     String tvName() { return prefs.getString("tv_name", "LG TV"); }
+    /** The Luma Home version on the TV, as it last reported it over the link; empty when unknown. */
+    String tvAppVersion() { return prefs.getString("tv_app_version", ""); }
+    void setTvAppVersion(String version) {
+        if (version != null && !version.isEmpty() && !version.equals(tvAppVersion()))
+            prefs.edit().putString("tv_app_version", version).apply();
+    }
 
     /** Whether the TV accepted the link, as far as we know (it may not have Luma Home installed). */
     boolean tvHasLuma() { return prefs.getBoolean("tv_luma", false); }

@@ -160,6 +160,9 @@ public class HomeKeyService extends AccessibilityService {
         else service.disarmStandbyExit();
     }
 
+    /** Whether Android has the remote helper (this accessibility service) running. */
+    static boolean isRunning() { return running != null; }
+
     static boolean applyLumaHomeShortcut() {
         HomeKeyService service = running;
         if (service == null) return false;
@@ -214,6 +217,7 @@ public class HomeKeyService extends AccessibilityService {
     /** What the LG TV asked for over the link; runs on the main thread. */
     private org.json.JSONObject onLinkRequest(String path, org.json.JSONObject body) {
         LumaLink link = LumaLink.get(this);
+        link.setTvAppVersion(body.optString("tv_version"));
         switch (path) {
             case "/v1/ping":
                 return LgDirect.json("id", link.id(), "name", LumaLink.deviceName(this),
