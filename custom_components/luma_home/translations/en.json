@@ -12,7 +12,7 @@
       },
       "webos": {
         "title": "Set up Luma Home",
-        "description": "Select the LG webOS TV that has Luma installed. Each TV gets its own pins, controls, voice preferences and wallpaper.",
+        "description": "The LG TV with Luma installed. Each TV gets its own settings.",
         "data": {
           "tv_entity": "LG webOS TV",
           "name": "Room name",
@@ -21,7 +21,7 @@
       },
       "streamer": {
         "title": "Set up a LumaX Streamer",
-        "description": "Select the remote entity from Android TV Remote. In LumaX, connect to this Home Assistant and select the room you create here.",
+        "description": "The Android TV Remote entity. Then pick this room in LumaX.",
         "data": {
           "streamer_remote": "Android TV Remote",
           "name": "Room name",
@@ -42,7 +42,7 @@
     "step": {
       "init": {
         "title": "Luma preferences",
-        "description": "Pins, lights, wallpaper images and room widgets are also editable using the Luma Home dashboard card.",
+        "description": "Also editable from the Luma Home dashboard card.",
         "data": {
           "room": "Room",
           "theme": "Theme",
@@ -65,7 +65,7 @@
           "input_button_cycle": "Input button switches HDMI 1 / HDMI 2"
         },
         "data_description": {
-          "lumax_enabled": "Open the optional LumaX app when using the TV’s full Home shortcut. Fall back to the webOS launcher when the Streamer is unavailable.",
+          "lumax_enabled": "The TV's Home shortcut opens LumaX, or the webOS launcher when the Streamer is off.",
           "lumax_input": "The HDMI port on the LG that the Google TV Streamer is plugged into.",
           "controls": "Search for up to 200 entities. This shared list syncs to the TV and Streamer."
         }
