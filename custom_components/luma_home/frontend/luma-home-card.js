@@ -40,9 +40,9 @@ class LumaHomeSettings extends HTMLElement {
  const speakers=this.entities('media_player').filter(o=>o.value&&this._hass.states[o.value].attributes.device_class!=='tv');
  card.append(this.field('voice_reply_speaker','Assist reply speaker',[{value:'',label:'Device audio'},...speakers]));
  if(this.data.settings.voice_reply_speaker&&!streamer)card.append(this.field('voice_reply_output','Use reply speaker',[{value:'tv_off',label:'Only when TV is off'},{value:'always',label:'Always'}]));
- card.append(this.el('h3','Camera & notifications'),this.el('p','Use the native Luma Home: Show camera overlay or Show notification action in any automation. No wrapper script is required.'));
+ card.append(this.el('h3','Camera & notifications'),this.el('p','Use the Luma Home: Show camera overlay or Show notification action in any automation.'));
  const camera=this.el('select');this.entities('camera').forEach(o=>{const option=this.el('option',o.label);option.value=o.value;camera.append(option);});card.append(camera,this.button('Preview camera for 10s',()=>this.action('show_camera',{camera:camera.value,seconds:10,mode:'snapshot'})),this.button('Test notification',()=>this.action('notify',{title:'Luma Home',message:'Home Assistant is connected.',seconds:5})));
- if(!streamer){card.append(this.el('h3','Pair or repair this TV'),this.el('p','On a new TV, install Luma, add the TV to HA’s LG webOS integration, then pair here. Pairing creates a dedicated token for this TV.'));
+ if(!streamer){card.append(this.el('h3','Pair or repair this TV'),this.el('p','New TV: install Luma, add the TV to the LG webOS integration, then pair here.'));
  card.append(this.button('Pair TV with this Home Assistant',async()=>{await this._hass.callWS({type:'luma_home/pair',entry_id:this.entry,url:location.origin,confirm:true});}));
  }else{card.append(this.el('p','In LumaX, connect to this Home Assistant and choose this room in LumaX settings.'));}
  card.append(this.el('div'));const error=this.el('div');error.className='error';card.append(error);
