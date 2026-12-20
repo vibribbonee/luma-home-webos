@@ -177,7 +177,7 @@
   }else{update();if(!ha.ready)ha.connect();}
   root.querySelector('button').focus();
  };
- window.lumaOverlayStatus=function(){return {version:'0.7.5',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
+ window.lumaOverlayStatus=function(){return {version:'0.7.6',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
  // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
  // own control channel for what plain remote buttons cannot say (long-press OK, close).

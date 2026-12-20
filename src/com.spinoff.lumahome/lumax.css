@@ -98,3 +98,16 @@
 #inputPreview .preview-bottom{gap:24px}
 #inputPreview h1{flex:1}
 #haStatus{margin-top:24px;color:#b8b9c1;font-size:19px}
+/* Same home as LumaX: greeting over the clock, the focused app's name in large type over the dock,
+   no names under the dock tiles, and below the dock only the focused tile's name. Plain text, no
+   artwork or blur behind it, so it stays cheap on older TVs. */
+#greeting{display:none}
+.lumax-style #roomName{display:none}
+.lumax-style #greeting{display:inline;letter-spacing:.2em}
+#launcherTitle{display:none}
+.lumax-style #launcher{padding-top:268px}
+.lumax-style #launcherTitle{display:block;height:104px;margin:0 0 30px 24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    font-size:94px;font-weight:300;line-height:104px;letter-spacing:-1px;color:#fff;contain:strict}
+.lumax-style #launcherDock .launcher-tile-name{display:none}
+.lumax-style #launcherDrawer .launcher-tile-name{visibility:hidden}
+.lumax-style #launcherDrawer .launcher-tile:focus .launcher-tile-name{visibility:visible}

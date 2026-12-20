@@ -5,6 +5,7 @@
     var tiles = document.getElementById('launcherTiles');
     var dock = document.getElementById('launcherDock');
     var drawer = document.getElementById('launcherDrawer');
+    var title = document.getElementById('launcherTitle');
     var ordered = [];
     var icons = Object.create(null);
 
@@ -36,6 +37,7 @@
         label.className = 'launcher-tile-name';
         label.textContent = entry.title;
         button.appendChild(label);
+        button.onfocus = function () { if (title.textContent !== entry.title) title.textContent = entry.title; };
         button.onclick = function () { onLaunch(entry.id); };
         return button;
     }
@@ -58,6 +60,7 @@
             .forEach(function (entry) { drawer.appendChild(tile(entry, onLaunch)); });
         ordered = Array.from(tiles.querySelectorAll('.launcher-tile'));
         drawer.hidden = !drawer.firstChild;
+        if (docked.length && !title.textContent) title.textContent = docked[0].title;
         launcher.scrollTop = scroll;
         LumaNav.restore(tiles, bookmark);
     }

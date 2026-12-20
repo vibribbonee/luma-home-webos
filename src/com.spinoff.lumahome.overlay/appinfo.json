@@ -1,6 +1,6 @@
 {
   "id": "com.spinoff.lumahome.overlay",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "vendor": "Spinoff",
   "type": "web",
   "main": "index.html",
