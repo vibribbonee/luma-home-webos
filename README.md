@@ -21,7 +21,7 @@ Put your apps, HDMI inputs, and Home Assistant controls on one screen on a roote
 1. On the TV, open **Homebrew Channel → Settings → Add repository** and enter the [Homebrew catalog URL](https://raw.githubusercontent.com/vibribbonee/webos-homebrew-catalog/main/repo.json). Install **Luma Home** and **Luma Camera Overlay**, or download both [IPKs from Releases](https://github.com/vibribbonee/luma-home-webos/releases/latest).
 2. Add your TV to Home Assistant with the built-in **LG webOS TV** integration. Install Luma Home from Marketplace, restart Home Assistant, then add the **Luma Home** integration and select the TV.
 3. In Home Assistant, add a card with `type: custom:luma-home-settings`. With the TV on, open the card and select **Pair TV with this Home Assistant**.
-4. On the TV, open **Luma Home → Settings → System & voice** and enable **Home button shortcut**. Tap Home for the full launcher or hold it for the quick panel. You can swap the two actions in the same menu.
+4. On the TV, open **Luma Home → Settings → Remote and assistant** and enable **Home button shortcut**. Tap Home for the full launcher or hold it for the quick panel. You can swap the two actions in the same menu.
 
 Tested on LG UP78 (43UP78006LB), webOS 6.3.2-425.
 
@@ -47,7 +47,7 @@ The optional **Input button switches HDMI 1 / HDMI 2** setting replaces LG’s i
 ### Pair the Streamer with an LG TV
 
 1. Open **Luma Home → Configure** in Home Assistant for the LG. Select the Streamer’s remote and HDMI port, then enable **LumaX Home routing**.
-2. In the Streamer’s **LumaX settings → Luma Home room**, choose the LG’s room. On the LG, enable **Home button shortcut** and **Home Assistant microphone** under **System & voice**.
+2. In LumaX on the Streamer, **Settings → Home Assistant → Luma Home room**, choose the LG’s room. On the LG, enable **Home button shortcut** and **Home Assistant microphone** under **Remote and assistant**.
 
 Tap Home to open the Streamer. Hold Home for Room controls on the active input. Swap the shortcuts for both remotes in **LumaX settings**. Assist and HA camera alerts also follow the active input. Use **LumaX settings → LG idle and no signal** to manage the LG’s idle clock and no-signal options.
 
@@ -56,7 +56,7 @@ To hide a tile on the Streamer, hold OK and select **Hide app**. Restore it unde
 ## Use it with Home Assistant
 
 - **Reply speaker** — In the Luma Home settings card, choose an Assist reply speaker. Use it when the paired TV is off or for every reply. Choose Device audio to switch back.
-- **Voice** — Turn on **Home Assistant microphone** in **System & voice** and choose an Assist pipeline on the Luma Home device page.
+- **Voice** — Turn on **Home Assistant microphone** in **Remote and assistant** and choose an Assist pipeline on the Luma Home device page.
 - **Notifications** — Use `luma_home.notify` for a text overlay or `assist_satellite.announce` for a spoken announcement with text.
 - **Cameras** — Use `luma_home.show_camera` with a camera entity to show a timed overlay.
 

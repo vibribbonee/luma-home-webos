@@ -1,6 +1,7 @@
 const {launch}=require('./_launch.cjs');
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..'),boot=JSON.parse(fs.readFileSync(root+'/ha/bootstrap.json'));
+const openTab=async(page,t)=>{if(await page.locator('#closeSettings').textContent()==='Back')await page.locator('#closeSettings').click();await page.locator('[data-tab="'+t+'"]').click();};
 (async()=>{const browser=await launch();try{
  const page=await browser.newPage({viewport:{width:1920,height:1080}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(require('./_ha-mock.cjs').setup,{boot,catalogDelayMs:1800,discoveryDelayMs:300});
@@ -23,7 +24,7 @@ const root=path.resolve(__dirname,'..'),boot=JSON.parse(fs.readFileSync(root+'/h
  assert.equal(await page.locator('#inputPreview').isVisible(),false);
  await page.locator('#settingsBtn').click();await page.waitForTimeout(100);
  assert.equal(await page.evaluate(()=>window.fullSnapshots),0,'opening pins does not download all HA states');
- await page.locator('[data-tab="widgets"]').click();await page.waitForFunction(()=>window.fullSnapshots===1);
+ await openTab(page,'widgets');await page.waitForFunction(()=>window.fullSnapshots===1);
  await page.waitForFunction(()=>window.calls.some(c=>c.type==='luma_home/report'&&c.status.catalog));
  await page.evaluate(()=>window.sockets[0].close());
  await page.waitForFunction(()=>window.calls.filter(c=>c.type==='luma_home/report'&&c.status.catalog).length===2);

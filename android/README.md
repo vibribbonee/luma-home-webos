@@ -22,7 +22,7 @@ Android TV Remote launches LumaX over the LAN. Wireless debugging is useful for 
 ## Return to the previous setup
 
 - On the Streamer, open **Change default Home app** in Settings and select the previous launcher. **Open Google TV Home** opens Google’s launcher directly. **Disconnect Home Assistant** removes the saved connection and LG catalog from this APK. You can also revoke its token in your Home Assistant profile.
-- In Home Assistant, turn off **LumaX Home routing** in the Luma Home integration options. On the LG itself, **System & voice → LumaX Home fallback → Use local LG launcher** also stops local Home presses from going through LumaX. It works while Home Assistant is offline.
+- In Home Assistant, turn off **LumaX Home routing** in the Luma Home integration options. On the LG itself, **Settings → Streamer → Home button opens → This TV** also stops local Home presses from going through LumaX. It works while Home Assistant is offline.
 
 ## Build and check
 

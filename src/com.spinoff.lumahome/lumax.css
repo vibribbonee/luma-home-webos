@@ -111,3 +111,18 @@
 .lumax-style #launcherDock .launcher-tile-name{display:none}
 .lumax-style #launcherDrawer .launcher-tile-name{visibility:hidden}
 .lumax-style #launcherDrawer .launcher-tile:focus .launcher-tile-name{visibility:visible}
+/* Settings as one list like LumaX: icon, name, state on the right; OK opens a section, Back goes up. */
+.settings-row{display:flex;align-items:center;width:100%;min-height:91px;margin:0 0 14px;padding:0 26px;background:#24262e;
+    border:0;border-radius:22px;color:#f0f2f8;font-size:28px;font-weight:400;text-align:left}
+.settings-row .luma-icon{flex:0 0 auto;width:30px;height:30px;margin-right:22px}
+.settings-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settings-state{flex:0 0 auto;max-width:300px;margin-left:20px;color:#a6a8b1;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lumax-style .settings-row:focus,.lumax-style #settings .field:focus-within{outline:0;background:#24262e;box-shadow:0 0 0 4px #fff}
+.lumax-style #settings .field{min-height:91px;margin:0 0 14px;padding:12px 14px 12px 26px;background:#24262e;border-radius:22px;font-size:26px}
+.lumax-style #settings .field>span:first-child{flex:1;min-width:0;margin-right:20px}
+.lumax-style #settings .field select,.lumax-style #settings .field input:not([type=range]),.lumax-style #settings .field button{
+    width:auto;max-width:52%;min-width:0;padding:12px 18px;font-size:23px;background:#30333d;border:0;border-radius:16px;color:#f0f2f8}
+.lumax-style #settings .field button[hidden]{display:none}
+.settings-hint{color:#a6a8b1;font-size:21px;margin:8px 0 0 6px}
+.lumax-style #settings .field input:focus,.lumax-style #settings .field select:focus,.lumax-style #settings .field button:focus{outline:0;box-shadow:none}
+.lumax-style #settings .field [data-edit="1"]{outline:3px solid #ffcc89}
