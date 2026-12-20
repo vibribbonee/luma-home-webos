@@ -52,7 +52,7 @@
    };
    ws.onerror=function(){};
    ws.onclose=function(){clearTimeout(timeout);if(self.ws!==ws||epoch!==self.epoch)return;clearInterval(self.heartbeat);self.connecting=false;self.ready=false;cachedConnection=null;self.triggerSub=0;self.watchSig='';self.changed(self.states);self.events={};Object.keys(self.pending).forEach(function(id){var p=self.pending[id];clearTimeout(p.timer);p.reject(Error('Home Assistant disconnected.'));});self.pending={};if(!self.stopped){self.status('HA offline · reconnecting');self.retry=setTimeout(function(){self.connect();},self.delay);self.delay=Math.min(30000,self.delay*2);}};
-  }).catch(function(){if(!self.stopped&&epoch===self.epoch){self.connecting=false;self.status('Looking for paired HA on the network…');self.retry=setTimeout(function(){self.connect();},10000);}});
+  }).catch(function(){if(!self.stopped&&epoch===self.epoch){self.connecting=false;self.status('Looking for Home Assistant…');self.retry=setTimeout(function(){self.connect();},10000);}});
  };
  HA.prototype.call=function(command,listener){
   var self=this;return new Promise(function(resolve,reject){if(!self.ready||!self.ws||self.ws.readyState!==1){reject(Error('Home Assistant is offline.'));return;}var id=++self.seq;command=Object.assign({},command,{id:id});if(listener)self.events[id]=listener;var timer=setTimeout(function(){delete self.pending[id];reject(Error('Home Assistant request timed out.'));},12000);self.pending[id]={resolve:resolve,reject:reject,timer:timer};self.ws.send(JSON.stringify(command));});
