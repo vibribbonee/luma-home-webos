@@ -102,6 +102,98 @@ final class LumaPanel {
         return outline;
     }
 
+    /** One side-panel row, the same in Settings and Room controls: icon, name, state on the right and,
+     *  for a dimmable light, its level as a bar along the bottom. */
+    static final class RowView {
+        final LinearLayout root, bar;
+        final android.widget.ImageView icon;
+        final TextView name, state;
+        final android.view.View fill, rest;
+
+        static RowView of(android.view.View converted, Context theme) {
+            return converted != null && converted.getTag() instanceof RowView ? (RowView) converted.getTag() : new RowView(theme);
+        }
+
+        private RowView(Context theme) {
+            root = new LinearLayout(theme);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackground(shape(theme, CONTROL, ROW_RADIUS, BORDER, 1));
+            root.setClipToOutline(true);
+            root.setTag(this);
+            LinearLayout line = new LinearLayout(theme);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(tvPx(theme, 22), 0, tvPx(theme, 26), 0);
+            icon = new android.widget.ImageView(theme);
+            LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(tvPx(theme, 30), tvPx(theme, 30));
+            iconSize.setMarginEnd(tvPx(theme, 22));
+            line.addView(icon, iconSize);
+            name = new TextView(theme);
+            text(name, 28, TEXT);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            line.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            state = new TextView(theme);
+            text(state, 23, MUTED);
+            state.setSingleLine(true);
+            state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            state.setMaxWidth(tvPx(theme, 300));
+            LinearLayout.LayoutParams stateSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            stateSize.setMarginStart(tvPx(theme, 18));
+            line.addView(state, stateSize);
+            root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tvPx(theme, 91)));
+            bar = new LinearLayout(theme);
+            fill = new android.view.View(theme);
+            fill.setBackgroundColor(BAR);
+            rest = new android.view.View(theme);
+            bar.addView(fill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+            bar.addView(rest, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 100));
+            root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tvPx(theme, 5)));
+        }
+
+        /** iconRes 0 leaves no icon space; level below 0 shows no bar. */
+        android.view.View set(int iconRes, CharSequence label, CharSequence value, boolean active, int level) {
+            icon.setVisibility(iconRes == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (iconRes != 0) icon.setImageResource(iconRes);
+            name.setText(label);
+            state.setText(value == null ? "" : value);
+            state.setVisibility(value == null || value.length() == 0 ? android.view.View.GONE : android.view.View.VISIBLE);
+            state.setTextColor(active ? TEXT : MUTED);
+            bar.setVisibility(level < 0 ? android.view.View.GONE : android.view.View.VISIBLE);
+            fill.setVisibility(level > 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+            ((LinearLayout.LayoutParams) fill.getLayoutParams()).weight = Math.max(0, level);
+            ((LinearLayout.LayoutParams) rest.getLayoutParams()).weight = 100 - Math.max(0, level);
+            bar.requestLayout();
+            return root;
+        }
+    }
+
+    /** A side-panel list: same padding, gaps and focus outline everywhere. */
+    static void styleList(Context context, android.widget.ListView list) {
+        if (list == null) return;
+        list.setPadding(tvPx(context, 34), tvPx(context, 4), tvPx(context, 34), tvPx(context, 28));
+        list.setClipToPadding(false);
+        list.setDivider(new ColorDrawable(Color.TRANSPARENT));
+        list.setDividerHeight(tvPx(context, 14));
+        list.setSelector(focusOutline(context));
+        list.setDrawSelectorOnTop(true);
+        // Start on the first row, not the header's Done pill, so OK never closes a panel by surprise.
+        list.post(() -> { if (list.getCount() > 0) { list.requestFocus(); list.setSelection(0); } });
+    }
+
+    /** Side-panel header: the title and its Done or Back pill. */
+    static LinearLayout panelHeader(Context context, CharSequence title, String button, Runnable action) {
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(tvPx(context, 34), tvPx(context, 34), tvPx(context, 34), tvPx(context, 26));
+        TextView name = new TextView(context);
+        name.setText(title);
+        text(name, TITLE, TEXT);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(heading(context, name, closeButton(context, button, action)));
+        return header;
+    }
+
     /** A panel row: control colour, white outline when focused. */
     static StateListDrawable row(Context context) {
         StateListDrawable background = new StateListDrawable();

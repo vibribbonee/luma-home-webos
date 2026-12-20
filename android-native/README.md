@@ -13,7 +13,7 @@ LumaX builds on the complete CleanYourTV Android launcher. Run it on a Streamer 
 
 LumaX Native Preview installs as a separate Android app. Open it from Google TV’s apps and use **LumaX settings** to enable Home button shortcuts and choose the default assistant through Android’s prompts.
 
-To remove it, turn off **Home button shortcuts** in LumaX. Use **Android Home app** and **Default assistant and mic button** to restore your previous defaults if you changed them. If you paired an LG, turn off **LumaX Home routing** in Home Assistant. You can then uninstall LumaX from Android’s app settings.
+To remove it, turn off **Home button shortcuts** in LumaX. Use **Default home app** and **Default assistant and mic button** to restore your previous defaults if you changed them. If you paired an LG, turn off **LumaX Home routing** in Home Assistant. You can then uninstall LumaX from Android’s app settings.
 
 On a paired TV, the Google remote can control LG Room controls while the Streamer is awake. If your Streamer enters standby as soon as you change inputs, check its HDMI-CEC settings for standby when it stops being the active source. LumaX uses the existing power setting on the device.
 

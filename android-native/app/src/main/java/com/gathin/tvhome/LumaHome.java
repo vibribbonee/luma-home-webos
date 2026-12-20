@@ -449,8 +449,9 @@ final class LumaHome {
     /** Artwork changed (any tile, Android apps included): rebuild the LG tiles and refresh the grid. */
     private void reloadArtwork() { tileSignature = null; buildTiles(false); tilesChanged.run(); }
 
-    private void showSidePanel(AlertDialog.Builder builder) {
-        AlertDialog dialog = builder.create();
+    private void showSidePanel(AlertDialog.Builder builder) { showSidePanel(builder.create()); }
+
+    private void showSidePanel(AlertDialog dialog) {
         Window window = dialog.getWindow();
         if (window != null) LumaPanel.sideSheet(activity, window);
         dialog.show();
@@ -458,21 +459,50 @@ final class LumaHome {
         if (dialog.getListView() != null) dialog.getListView().setSelector(R.drawable.luma_panel_focus);
     }
 
+    private static final String DOT = " · ";
+
     /** One settings row: what it says and what it does. Rows are built per visit, so hidden rows can never
      *  shift another row's action. */
     private static final class Row {
-        final String label; final Runnable action;
-        Row(String label, Runnable action) { this.label = label; this.action = action; }
+        final int icon; final String name, state; final Runnable action;
+        Row(int icon, String name, String state, Runnable action) {
+            this.icon = icon; this.name = name; this.state = state; this.action = action;
+        }
+        /** "Name · state": the state goes on the right, like Room controls. */
+        Row(String label, Runnable action) {
+            int dot = label.indexOf(DOT);
+            boolean split = dot > 0 && label.indexOf(':') < 0;
+            this.icon = 0;
+            this.name = split ? label.substring(0, dot) : label;
+            this.state = split ? label.substring(dot + DOT.length()) : null;
+            this.action = action;
+        }
     }
 
+    /** Every LumaX settings list: title with Done (top level) or Back, then rows. Back on the remote
+     *  goes up one level, like the Back pill. */
     private void showRows(String title, List<Row> rows, Runnable back) {
-        String[] labels = new String[rows.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = rows.get(i).label;
-        AlertDialog.Builder builder = LumaPanel.dialog(activity).setTitle(title)
-                .setItems(labels, (dialog, which) -> rows.get(which).action.run());
-        if (back != null) builder.setNegativeButton("Back", (dialog, button) -> back.run());
-        else builder.setNegativeButton("Close", null);
-        showSidePanel(builder);
+        android.content.Context theme = new android.view.ContextThemeWrapper(activity, R.style.Theme_LumaPanel);
+        AlertDialog[] shown = new AlertDialog[1];
+        LinearLayout header = LumaPanel.panelHeader(theme, title, back == null ? "Done" : "Back", () -> {
+            if (shown[0] != null) shown[0].dismiss();
+            if (back != null) back.run();
+        });
+        boolean icons = false;
+        for (Row row : rows) icons |= row.icon != 0;
+        final boolean withIcons = icons;
+        android.widget.ArrayAdapter<Row> adapter = new android.widget.ArrayAdapter<Row>(theme, 0, rows) {
+            @Override public View getView(int position, View converted, android.view.ViewGroup parent) {
+                Row row = getItem(position);
+                return LumaPanel.RowView.of(converted, theme).set(withIcons ? row.icon : 0, row.name, row.state, false, -1);
+            }
+        };
+        AlertDialog.Builder builder = LumaPanel.dialog(activity).setCustomTitle(header)
+                .setAdapter(adapter, (dialog, which) -> rows.get(which).action.run());
+        if (back != null) builder.setOnCancelListener(dialog -> back.run());
+        shown[0] = builder.create();
+        showSidePanel(shown[0]);
+        LumaPanel.styleList(activity, shown[0].getListView());
     }
 
     private static String onOff(boolean on) { return on ? "On" : "Off"; }
@@ -482,22 +512,20 @@ final class LumaHome {
         List<Row> rows = new ArrayList<>();
         int toDo = 0;
         for (SetupStep step : setupSteps()) if (step.needed && !step.done) toDo++;
-        rows.add(new Row("Setup · " + (toDo == 0 ? "All done" : toDo + (toDo == 1 ? " step" : " steps") + " to do"), this::showSetup));
-        rows.add(new Row("LG TV · " + lgStatus(link), this::showLgSettings));
-        rows.add(new Row("Home Assistant · " + (socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
-                : preferences.optString("url").isEmpty() ? "Not set up" : "Not connected"), this::showHomeAssistantSettings));
+        rows.add(new Row(R.drawable.ic_lumax_setup, "Setup", toDo == 0 ? "All done" : toDo + " to do", this::showSetup));
+        rows.add(new Row(R.drawable.ic_lumax_screen, "LG TV", lgStatus(link), this::showLgSettings));
+        rows.add(new Row(R.drawable.ic_lumax_house, "Home Assistant", socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
+                : preferences.optString("url").isEmpty() ? "Not set up" : "Offline", this::showHomeAssistantSettings));
         SoundbarDirect bar = SoundbarDirect.get(activity);
-        rows.add(new Row("Soundbar · " + (bar.configured() ? bar.name() + (bar.model().isEmpty() ? "" : " (" + bar.model() + ")") : "Not set up"),
-                this::showSoundbarSettings));
-        rows.add(new Row("Remote and assistant", this::showRemoteSettings));
-        rows.add(new Row(activity.getString(R.string.lumax_hidden_apps), this::showHiddenApps));
-        rows.add(new Row("Android Home app", () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
+        rows.add(new Row(R.drawable.ic_lumax_soundbar, "Soundbar", bar.configured() ? bar.name() : "Not set up", this::showSoundbarSettings));
+        rows.add(new Row(R.drawable.ic_lumax_remote, "Remote and assistant", null, this::showRemoteSettings));
+        rows.add(new Row(R.drawable.ic_lumax_hidden, activity.getString(R.string.lumax_hidden_apps), null, this::showHiddenApps));
+        rows.add(new Row(R.drawable.ic_lumax_grid, "Default home app", null, () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
         LumaUpdate.Release pending = update.available();
-        rows.add(new Row(pending == null ? "Software update · Check now" : "Software update · Install " + pending.version, this::softwareUpdate));
+        rows.add(new Row(R.drawable.ic_lumax_update, "Software update", pending == null ? "Check now" : "Install " + pending.version, this::softwareUpdate));
         if (link.linked() && !link.tvAppVersion().isEmpty()) {
             String tv = tvUpdate();
-            rows.add(new Row("TV app · " + (tv == null ? "Luma Home " + link.tvAppVersion() + ", up to date"
-                    : "Luma Home " + tv + " available (TV has " + link.tvAppVersion() + ")"), this::tvAppUpdate));
+            rows.add(new Row(R.drawable.ic_lumax_update, "TV app", tv == null ? "Up to date" : "Luma Home " + tv + " available", this::tvAppUpdate));
         }
         showRows("Settings", rows, null);
     }
@@ -514,13 +542,13 @@ final class LumaHome {
         LumaLink link = LumaLink.get(activity);
         boolean linked = directLinked();
         List<SetupStep> steps = new ArrayList<>();
-        steps.add(new SetupStep("Remote helper on (Home and Input buttons)", HomeKeyService.isRunning(), true, () -> {
+        steps.add(new SetupStep("Remote helper", HomeKeyService.isRunning(), true, () -> {
             Intent settings = SystemSettings.intent(activity, Settings.ACTION_ACCESSIBILITY_SETTINGS);
             if (settings == null) { message("Turn on LumaX in Android's Accessibility settings."); return; }
             message("Turn on LumaX's Home key helper.");
             activity.startActivity(settings);
         }));
-        steps.add(new SetupStep("Linked with the LG TV", linked, true, this::showLgSettings));
+        steps.add(new SetupStep("Link with the LG TV", linked, true, this::showLgSettings));
         steps.add(new SetupStep("Luma Home on the TV", linked && link.tvHasLuma(), true, () -> {
             if (!linked) { message("Link with the LG TV first."); return; }
             LumaPanel.dialog(activity).setTitle("Luma Home on the TV")
@@ -530,18 +558,18 @@ final class LumaHome {
                             "org.webosbrew.hbchannel", (ok, error) -> { if (!ok) message("The TV did not answer."); }))
                     .setNegativeButton("Later", null).show();
         }));
-        steps.add(new SetupStep("TV app up to date", !linked || link.tvAppVersion().isEmpty() || tvUpdate() == null,
+        steps.add(new SetupStep("TV app update", !linked || link.tvAppVersion().isEmpty() || tvUpdate() == null,
                 true, this::tvAppUpdate));
-        steps.add(new SetupStep("LumaX up to date", update.available() == null, true, this::softwareUpdate));
-        steps.add(new SetupStep("Soundbar (optional)", SoundbarDirect.get(activity).configured(), false, this::showSoundbarSettings));
-        steps.add(new SetupStep("Home Assistant for Room controls (optional)", paired(), false, this::showHomeAssistantSettings));
+        steps.add(new SetupStep("LumaX update", update.available() == null, true, this::softwareUpdate));
+        steps.add(new SetupStep("Soundbar", SoundbarDirect.get(activity).configured(), false, this::showSoundbarSettings));
+        steps.add(new SetupStep("Home Assistant", paired(), false, this::showHomeAssistantSettings));
         return steps;
     }
 
     private void showSetup() {
         List<Row> rows = new ArrayList<>();
         for (SetupStep step : setupSteps())
-            rows.add(new Row((step.done ? "✓  " : step.needed ? "•  " : "○  ") + step.label, step.action));
+            rows.add(new Row(0, step.label, step.done ? "Done" : step.needed ? "To do" : "Optional", step.action));
         showRows("Setup", rows, this::showSettings);
     }
 
@@ -563,7 +591,7 @@ final class LumaHome {
 
     private String lgStatus(LumaLink link) {
         LgDirect lg = LgDirect.get(activity);
-        if (link.linked() && lg.paired()) return "Linked with " + link.tvName() + " (HDMI " + link.input() + ")";
+        if (link.linked() && lg.paired()) return "Linked (HDMI " + link.input() + ")";
         if (paired() && !config.optBoolean("streamer_only")) return "Through Home Assistant";
         return "Not linked";
     }
@@ -666,11 +694,11 @@ final class LumaHome {
     private void showHomeAssistantSettings() {
         boolean linkedToLg = paired() && !config.optBoolean("streamer_only");
         List<Row> rows = new ArrayList<>();
+        rows.add(new Row("Find Home Assistant", this::findHomeAssistant));
         rows.add(new Row("Address · " + (preferences.optString("url").isEmpty() ? "Not set" : preferences.optString("url")), () -> {
             if (preferences.optString("url").isEmpty()) findHomeAssistant();
             else editAddress();
         }));
-        rows.add(new Row("Find Home Assistant on the network", this::findHomeAssistant));
         rows.add(new Row("Access token" + (preferences.optString("token").isEmpty() ? " · Not set" : " · Set"), () ->
                 edit("Access token", "", true, value -> {
                     if (preferences.optString("url").isEmpty()) { message("Set the Home Assistant address first."); return; }

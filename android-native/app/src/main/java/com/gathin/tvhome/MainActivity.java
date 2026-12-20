@@ -872,7 +872,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             btnInputs.setVisibility(View.GONE);
             btnWifi.setVisibility(View.GONE);
             ((TextView) btnSettings).setText(R.string.settings);
-            ((TextView) btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_settings, 0, 0, 0);
+            ((TextView) btnSettings).setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_lumax_sliders, 0, 0, 0);
             if (!iconOnlyButtons) makeIconOnly((TextView) btnSettings);
             btnSettings.setOnClickListener(v -> showTopMenu());
             // The lone gear sits at the header's middle, not on its bottom line like the row of pills.
@@ -3569,25 +3569,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (220 * density));
-        addSettingsMenuRow(rows, popup, R.string.lumax_settings, luma::showSettings);
-        addSettingsMenuRow(rows, popup, R.string.lumax_cameras, luma::showCameras);
-        addSettingsMenuRow(rows, popup, R.string.lumax_assist, luma::showAssist);
-        if (luma.hasControls()) addSettingsMenuRow(rows, popup, R.string.lumax_room_controls, luma::showControls);
+        addSettingsMenuRow(rows, popup, R.drawable.ic_lumax_house, R.string.lumax_settings, luma::showSettings);
+        addSettingsMenuRow(rows, popup, R.drawable.ic_lumax_camera, R.string.lumax_cameras, luma::showCameras);
+        addSettingsMenuRow(rows, popup, R.drawable.ic_lumax_mic, R.string.lumax_assist, luma::showAssist);
+        if (luma.hasControls()) addSettingsMenuRow(rows, popup, R.drawable.ic_lumax_light, R.string.lumax_room_controls, luma::showControls);
         // Inputs opens its own list once this one has closed.
-        if (showInputsMenuRow) addInputRow(rows, popup, R.drawable.ic_input, getString(R.string.inputs), -1, () -> root.post(this::showInputs));
-        addInputRow(rows, popup, R.drawable.ic_wifi, getString(R.string.quick_network), -1, this::openNetworkPill);
+        if (showInputsMenuRow) addInputRow(rows, popup, R.drawable.ic_lumax_input, getString(R.string.inputs), -1, () -> root.post(this::showInputs));
+        addInputRow(rows, popup, R.drawable.ic_lumax_wifi, getString(R.string.quick_network), -1, this::openNetworkPill);
         CharSequence network = wifiIconOnly ? btnWifi.getContentDescription() : btnWifi.getText();
         if (!TextUtils.isEmpty(network)) {
             TextView status = rows.getChildAt(rows.getChildCount() - 1).findViewById(R.id.status);
             status.setText(network);
             status.setVisibility(View.VISIBLE);
         }
-        addInputRow(rows, popup, R.drawable.ic_swap_vert, getString(R.string.reorder), -1, this::toggleReorder);
+        addInputRow(rows, popup, R.drawable.ic_lumax_reorder, getString(R.string.reorder), -1, this::toggleReorder);
         if (launcherSettingsButton) {
             addInputRow(rows, popup, R.drawable.ic_home_settings_pill, getString(R.string.launcher_settings), -1,
                     () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         } else {
-            addInputRow(rows, popup, R.drawable.ic_settings, getString(R.string.settings), -1,
+            addInputRow(rows, popup, R.drawable.ic_lumax_gear, getString(R.string.tv_settings), -1,
                     () -> open(systemIntent(Settings.ACTION_SETTINGS)));
         }
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
@@ -3787,8 +3787,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {
+        addSettingsMenuRow(rows, popup, 0, title, action);
+    }
+
+    private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int icon, int title, Runnable action) {
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        row.findViewById(R.id.icon).setVisibility(View.GONE);
+        if (icon == 0) row.findViewById(R.id.icon).setVisibility(View.GONE);
+        else ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
         ((TextView) row.findViewById(R.id.title)).setText(title);

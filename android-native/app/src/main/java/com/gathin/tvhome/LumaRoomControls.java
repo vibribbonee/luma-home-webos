@@ -123,10 +123,7 @@ final class LumaRoomControls {
             AlertDialog dialog = showSidePanel(LumaPanel.dialog(activity)
                     .setCustomTitle(title)
                     .setAdapter(adapter, null));
-            dialog.getListView().setPadding(px(34), px(4), px(34), px(28));
-            dialog.getListView().setClipToPadding(false);
-            dialog.getListView().setDivider(new ColorDrawable(Color.TRANSPARENT));
-            dialog.getListView().setDividerHeight(px(14));
+            LumaPanel.styleList(activity, dialog.getListView());
             dialog.getListView().setOnItemClickListener((parent, view, row, id) ->
                     activate(options.get(row), !reverse, back, adapter::notifyDataSetChanged));
             dialog.getListView().setOnItemLongClickListener((parent, view, row, id) -> {
@@ -204,62 +201,15 @@ final class LumaRoomControls {
         Context theme = new ContextThemeWrapper(activity, R.style.Theme_LumaPanel);
         return new ArrayAdapter<JSONObject>(theme, 0, controls) {
             @Override public View getView(int position, View converted, ViewGroup parent) {
-                Row row = converted != null && converted.getTag() instanceof Row ? (Row) converted.getTag() : new Row(theme);
                 JSONObject state = getItem(position);
                 String id = state.optString("entity_id"), display = state.optString("state");
                 boolean dimmable = supportsBrightness(state), on = "on".equals(display);
                 int level = on && dimmable ? brightness(state) : 0;
-                row.icon.setImageResource(id.startsWith("light.") ? R.drawable.ic_lumax_light : R.drawable.ic_lumax_power);
-                row.name.setText(entityLabel(state));
-                row.state.setText(level > 0 ? level + "%" : stateText(display));
-                row.state.setTextColor(on ? LumaPanel.TEXT : LumaPanel.MUTED);
-                row.fill.setVisibility(dimmable && level > 0 ? View.VISIBLE : View.GONE);
-                ((LinearLayout.LayoutParams) row.fill.getLayoutParams()).weight = level;
-                ((LinearLayout.LayoutParams) row.rest.getLayoutParams()).weight = 100 - level;
-                row.bar.requestLayout();
-                return row.root;
+                return LumaPanel.RowView.of(converted, theme).set(
+                        id.startsWith("light.") ? R.drawable.ic_lumax_light : R.drawable.ic_lumax_power,
+                        entityLabel(state), level > 0 ? level + "%" : stateText(display), on, dimmable ? level : -1);
             }
         };
-    }
-
-    /** One Room controls row, laid out like the TV's: icon, name, state on the right, brightness bar. */
-    private final class Row {
-        final LinearLayout root, bar;
-        final android.widget.ImageView icon = new android.widget.ImageView(activity);
-        final TextView name, state;
-        final View fill, rest;
-
-        Row(Context theme) {
-            root = new LinearLayout(theme);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackground(LumaPanel.shape(theme, LumaPanel.CONTROL, LumaPanel.ROW_RADIUS, 0x28ffffff, 1));
-            root.setClipToOutline(true);
-            root.setTag(this);
-            LinearLayout line = new LinearLayout(theme);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setPadding(px(22), 0, px(26), 0);
-            line.addView(icon, new LinearLayout.LayoutParams(px(30), px(30)));
-            name = new TextView(theme);
-            LumaPanel.text(name, 28, LumaPanel.TEXT);
-            name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams nameSize = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-            nameSize.setMarginStart(px(22));
-            line.addView(name, nameSize);
-            state = new TextView(theme);
-            LumaPanel.text(state, 23, LumaPanel.MUTED);
-            LinearLayout.LayoutParams stateSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            stateSize.setMarginStart(px(18));
-            line.addView(state, stateSize);
-            root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(91)));
-            bar = new LinearLayout(theme);
-            fill = new View(theme);
-            fill.setBackgroundColor(LumaPanel.BAR);
-            rest = new View(theme);
-            bar.addView(fill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
-            bar.addView(rest, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 100));
-            root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(5)));
-        }
     }
 
     static String stateText(String state) {
@@ -513,8 +463,6 @@ final class LumaRoomControls {
         LumaPanel.sideSheet(activity, window);
         panel.show();
         LumaPanel.sideSheet(activity, window);
-        if (panel.getListView() != null) panel.getListView().setSelector(LumaPanel.focusOutline(activity));
-        if (panel.getListView() != null) panel.getListView().setDrawSelectorOnTop(true);
         panel.setOnDismissListener(dialog -> visibilityChanged.run());
         visibilityChanged.run();
         return panel;
