@@ -265,7 +265,7 @@
    Luma.exec('/usr/bin/python /var/lib/webosbrew/lumahome/lumax_link.py status').then(showLink).catch(function(){linkRow.disabled=true;linkRow.textContent='Unavailable';});
    root.appendChild(row('LumaX on the Streamer',linkRow));
    var stock=node('button','','Open LG Home');stock.onclick=function(){launch('com.webos.app.home').catch(err);};root.appendChild(row('LG Home',stock));
-   var uninstall=node('button','','Uninstall Luma Home…');uninstall.onclick=function(){root.innerHTML='';root.appendChild(node('p','','Remove Luma from this TV, restore the Home button and remove this TV’s saved connection? Other TVs and LG privacy settings are kept. Remove this TV’s integration entry in HA separately.'));var keep=node('button','','Keep Luma');keep.onclick=renderSettings;root.appendChild(keep);var remove=node('button','','Uninstall from this TV');remove.onclick=function(){remove.disabled=true;stopPreview();Luma.exec('cp /var/lib/webosbrew/lumahome/uninstall.sh /tmp/luma-uninstall.sh && nohup /bin/sh /tmp/luma-uninstall.sh >/tmp/luma-uninstall.log 2>&1 </dev/null &').catch(err);};root.appendChild(remove);keep.focus();};root.appendChild(row('Remove this TV’s app and shortcuts',uninstall));
+   var uninstall=node('button','','Uninstall Luma Home…');uninstall.onclick=function(){root.innerHTML='';root.appendChild(node('p','','Remove Luma from this TV and restore the Home button? Other TVs keep their settings.'));var keep=node('button','','Keep Luma');keep.onclick=renderSettings;root.appendChild(keep);var remove=node('button','','Uninstall from this TV');remove.onclick=function(){remove.disabled=true;stopPreview();Luma.exec('cp /var/lib/webosbrew/lumahome/uninstall.sh /tmp/luma-uninstall.sh && nohup /bin/sh /tmp/luma-uninstall.sh >/tmp/luma-uninstall.log 2>&1 </dev/null &').catch(err);};root.appendChild(remove);keep.focus();};root.appendChild(row('Remove this TV’s app and shortcuts',uninstall));
 
   }
   LumaNav.restore(root,bookmark);
@@ -329,5 +329,5 @@
  loadCatalog();loadSoundbar();
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.7.2',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.7.3',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

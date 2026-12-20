@@ -55,7 +55,7 @@ async function discover(config, browseAll) {
     if(!ip) continue;
     return {url:'http://'+ip+':'+endpoint[2],uuid:uuid,service_name:names[i]};
   }
-  throw new Error('The paired Home Assistant was not found through Bonjour. Check multicast or the saved service name.');
+  throw new Error('The paired Home Assistant wasn’t found on the network.');
 }
 async function connection(options) {
   options=options||{};
