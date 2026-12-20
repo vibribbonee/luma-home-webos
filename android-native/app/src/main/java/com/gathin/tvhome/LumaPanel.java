@@ -31,6 +31,10 @@ final class LumaPanel {
     static final int EDGE = 38;
     static final int MESSAGE_WIDTH = 600;
     static final int PANEL_PADDING = 28;
+    static final int PANEL_WIDTH = 680;
+    static final int TITLE = 46;
+    static final int ROW_RADIUS = 22;
+    static final int BAR = 0xffffc56b;
     private static final int BORDER = 0x28ffffff;
     private static final Pattern EMPHASIS = Pattern.compile("\\*\\*([^*]+)\\*\\*");
 
@@ -47,8 +51,7 @@ final class LumaPanel {
     static void sideSheet(Context context, Window window) {
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setGravity(Gravity.END | Gravity.TOP);
-        window.setLayout(context.getResources().getDisplayMetrics().widthPixels / 3,
-                WindowManager.LayoutParams.MATCH_PARENT);
+        window.setLayout(tvPx(context, PANEL_WIDTH), WindowManager.LayoutParams.MATCH_PARENT);
         window.setBackgroundDrawable(new ColorDrawable(SURFACE));
     }
 
@@ -93,27 +96,42 @@ final class LumaPanel {
 
     static StateListDrawable focusOutline(Context context) {
         StateListDrawable outline = new StateListDrawable();
-        outline.addState(new int[]{android.R.attr.state_focused}, shape(context, Color.TRANSPARENT, 18, Color.WHITE, 3));
-        outline.addState(new int[]{android.R.attr.state_pressed}, shape(context, Color.TRANSPARENT, 18, Color.WHITE, 3));
+        outline.addState(new int[]{android.R.attr.state_focused}, shape(context, Color.TRANSPARENT, ROW_RADIUS, Color.WHITE, 4));
+        outline.addState(new int[]{android.R.attr.state_pressed}, shape(context, Color.TRANSPARENT, ROW_RADIUS, Color.WHITE, 4));
         outline.addState(new int[0], new ColorDrawable(Color.TRANSPARENT));
         return outline;
     }
 
-    static Button closeButton(Context context, String description, Runnable close) {
+    /** A panel row: control colour, white outline when focused. */
+    static StateListDrawable row(Context context) {
+        StateListDrawable background = new StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_focused}, shape(context, 0xff343743, ROW_RADIUS, Color.WHITE, 4));
+        background.addState(new int[0], shape(context, CONTROL, ROW_RADIUS, BORDER, 1));
+        return background;
+    }
+
+    /** The pill every panel closes with: "Close" on cards, "Done" or "Back" in side panels. */
+    static Button closeButton(Context context, String label, Runnable close) {
         Button button = new Button(context);
-        text(button, 24, TEXT);
-        button.setText("×");
-        button.setContentDescription(description);
+        boolean header = !"Close".equals(label);
+        text(button, header ? 26 : 24, TEXT);
+        button.setText(label);
+        button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinHeight(0);
         button.setMinimumWidth(0);
         button.setMinimumHeight(0);
-        button.setPadding(0, 0, 0, 0);
+        int x = tvPx(context, header ? 32 : 28), y = tvPx(context, header ? 14 : 12);
+        button.setPadding(x, y, x, y);
         StateListDrawable background = new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_focused}, shape(context, 0xff343743, 12, Color.WHITE, 3));
-        background.addState(new int[0], shape(context, CONTROL, 12, BORDER, 1));
+        background.addState(new int[]{android.R.attr.state_focused}, shape(context, 0xff343743, 36, Color.WHITE, 4));
+        background.addState(new int[0], shape(context, CONTROL, 36, BORDER, 1));
         button.setBackground(background);
-        button.setLayoutParams(new LinearLayout.LayoutParams(tvPx(context, 54), tvPx(context, 48)));
+        button.setStateListAnimator(null);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        size.setMarginStart(tvPx(context, 20));
+        button.setLayoutParams(size);
         button.setOnClickListener(view -> close.run());
         return button;
     }

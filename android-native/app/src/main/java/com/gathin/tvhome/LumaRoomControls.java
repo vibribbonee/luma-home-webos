@@ -123,9 +123,10 @@ final class LumaRoomControls {
             AlertDialog dialog = showSidePanel(LumaPanel.dialog(activity)
                     .setCustomTitle(title)
                     .setAdapter(adapter, null));
-            dialog.getListView().setPadding(px(34), px(5), px(34), px(5));
+            dialog.getListView().setPadding(px(34), px(4), px(34), px(28));
+            dialog.getListView().setClipToPadding(false);
             dialog.getListView().setDivider(new ColorDrawable(Color.TRANSPARENT));
-            dialog.getListView().setDividerHeight(px(10));
+            dialog.getListView().setDividerHeight(px(14));
             dialog.getListView().setOnItemClickListener((parent, view, row, id) ->
                     activate(options.get(row), !reverse, back, adapter::notifyDataSetChanged));
             dialog.getListView().setOnItemLongClickListener((parent, view, row, id) -> {
@@ -158,13 +159,14 @@ final class LumaRoomControls {
         header.setPadding(px(34), px(34), px(34), 0);
         TextView title = new TextView(theme);
         title.setText(settings.optString("room", "Home"));
-        LumaPanel.text(title, 39, LumaPanel.TEXT);
-        title.setFontVariationSettings("'wght' 500");
-        Button dismiss = LumaPanel.closeButton(theme, "Close Room controls", this::close);
+        LumaPanel.text(title, LumaPanel.TITLE, LumaPanel.TEXT);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        Button dismiss = LumaPanel.closeButton(theme, "Done", this::close);
         header.addView(LumaPanel.heading(theme, title, dismiss));
 
         LinearLayout readings = new LinearLayout(theme);
-        readings.setPadding(0, px(12), 0, px(10));
+        readings.setPadding(0, px(16), 0, px(18));
         if (settings.optBoolean("climate", true)) {
             for (int i = 0; i < SENSORS.length; i++) {
                 String entity = settings.optString(paired ? SENSORS[i] : "sensor_" + SENSORS[i]);
@@ -194,11 +196,7 @@ final class LumaRoomControls {
             }
         }
         if (readings.getChildCount() > 0) header.addView(readings);
-        TextView label = new TextView(theme);
-        label.setText("Quick controls");
-        LumaPanel.text(label, 24, LumaPanel.MUTED);
-        label.setPadding(0, px(12), 0, 0);
-        header.addView(label);
+        if (readings.getChildCount() == 0) header.addView(new View(theme), new LinearLayout.LayoutParams(1, px(26)));
         return header;
     }
 
@@ -206,23 +204,67 @@ final class LumaRoomControls {
         Context theme = new ContextThemeWrapper(activity, R.style.Theme_LumaPanel);
         return new ArrayAdapter<JSONObject>(theme, 0, controls) {
             @Override public View getView(int position, View converted, ViewGroup parent) {
-                TextView row;
-                if (converted instanceof TextView) row = (TextView) converted;
-                else {
-                    row = new TextView(theme);
-                    LumaPanel.text(row, 26, LumaPanel.TEXT);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setMinHeight(px(66));
-                    row.setPadding(px(20), px(12), px(20), px(12));
-                    row.setBackground(LumaPanel.shape(theme, LumaPanel.CONTROL, 18, 0x28ffffff, 1));
-                }
+                Row row = converted != null && converted.getTag() instanceof Row ? (Row) converted.getTag() : new Row(theme);
                 JSONObject state = getItem(position);
-                String display = state.optString("state");
-                if ("on".equals(display) && supportsBrightness(state)) display = brightness(state) + "%";
-                row.setText(entityLabel(state) + "  ·  " + display);
-                return row;
+                String id = state.optString("entity_id"), display = state.optString("state");
+                boolean dimmable = supportsBrightness(state), on = "on".equals(display);
+                int level = on && dimmable ? brightness(state) : 0;
+                row.icon.setImageResource(id.startsWith("light.") ? R.drawable.ic_lumax_light : R.drawable.ic_lumax_power);
+                row.name.setText(entityLabel(state));
+                row.state.setText(level > 0 ? level + "%" : stateText(display));
+                row.state.setTextColor(on ? LumaPanel.TEXT : LumaPanel.MUTED);
+                row.fill.setVisibility(dimmable && level > 0 ? View.VISIBLE : View.GONE);
+                ((LinearLayout.LayoutParams) row.fill.getLayoutParams()).weight = level;
+                ((LinearLayout.LayoutParams) row.rest.getLayoutParams()).weight = 100 - level;
+                row.bar.requestLayout();
+                return row.root;
             }
         };
+    }
+
+    /** One Room controls row, laid out like the TV's: icon, name, state on the right, brightness bar. */
+    private final class Row {
+        final LinearLayout root, bar;
+        final android.widget.ImageView icon = new android.widget.ImageView(activity);
+        final TextView name, state;
+        final View fill, rest;
+
+        Row(Context theme) {
+            root = new LinearLayout(theme);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackground(LumaPanel.shape(theme, LumaPanel.CONTROL, LumaPanel.ROW_RADIUS, 0x28ffffff, 1));
+            root.setClipToOutline(true);
+            root.setTag(this);
+            LinearLayout line = new LinearLayout(theme);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(px(22), 0, px(26), 0);
+            line.addView(icon, new LinearLayout.LayoutParams(px(30), px(30)));
+            name = new TextView(theme);
+            LumaPanel.text(name, 28, LumaPanel.TEXT);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameSize = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            nameSize.setMarginStart(px(22));
+            line.addView(name, nameSize);
+            state = new TextView(theme);
+            LumaPanel.text(state, 23, LumaPanel.MUTED);
+            LinearLayout.LayoutParams stateSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            stateSize.setMarginStart(px(18));
+            line.addView(state, stateSize);
+            root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(91)));
+            bar = new LinearLayout(theme);
+            fill = new View(theme);
+            fill.setBackgroundColor(LumaPanel.BAR);
+            rest = new View(theme);
+            bar.addView(fill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
+            bar.addView(rest, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 100));
+            root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(5)));
+        }
+    }
+
+    static String stateText(String state) {
+        if (state == null || state.isEmpty()) return "";
+        return Character.toUpperCase(state.charAt(0)) + state.substring(1).replace('_', ' ');
     }
 
     private void activate(JSONObject state, boolean adjust, Runnable back, Runnable refresh) {
@@ -284,8 +326,8 @@ final class LumaRoomControls {
                 0, ticks, 1, initial, tick -> runControl(id, "set_value",
                         json("entity_id", id, "value", min + tick * step)));
         LinearLayout title = new LinearLayout(activity); title.setPadding(px(34), px(34), px(34), px(12));
-        TextView name = new TextView(activity); name.setText(entityLabel(state)); LumaPanel.text(name, 39, LumaPanel.TEXT);
-        title.addView(LumaPanel.heading(activity, name, LumaPanel.closeButton(activity, "Back to Room controls", () -> { close(); back.run(); })));
+        TextView name = new TextView(activity); name.setText(entityLabel(state)); LumaPanel.text(name, LumaPanel.TITLE, LumaPanel.TEXT);
+        title.addView(LumaPanel.heading(activity, name, LumaPanel.closeButton(activity, "Back", () -> { close(); back.run(); })));
         showSidePanel(LumaPanel.dialog(activity).setCustomTitle(title).setView(content));
         panel.setOnDismissListener(dialog -> { visibilityChanged.run(); main.postDelayed(back, 250); });
         focus.requestFocus();
@@ -349,9 +391,9 @@ final class LumaRoomControls {
         title.setPadding(px(34), px(34), px(34), px(12));
         TextView name = new TextView(activity);
         name.setText(entityLabel(state));
-        LumaPanel.text(name, 39, LumaPanel.TEXT);
+        LumaPanel.text(name, LumaPanel.TITLE, LumaPanel.TEXT);
         title.addView(LumaPanel.heading(activity, name,
-                LumaPanel.closeButton(activity, "Back to Room controls", () -> {
+                LumaPanel.closeButton(activity, "Back", () -> {
                     close();
                     back.run();
                 })));
@@ -360,9 +402,11 @@ final class LumaRoomControls {
         power.setText(on ? "On" : "Off");
         power.setAllCaps(false);
         power.setGravity(Gravity.CENTER_VERTICAL);
-        power.setPadding(px(20), px(12), px(20), px(12));
-        power.setBackground(LumaPanel.shape(activity, LumaPanel.CONTROL, 18, 0x28ffffff, 1));
-        LinearLayout.LayoutParams powerSize = new LinearLayout.LayoutParams(-1, px(66));
+        LumaPanel.text(power, 27, LumaPanel.TEXT);
+        power.setPadding(px(26), 0, px(26), 0);
+        power.setStateListAnimator(null);
+        power.setBackground(LumaPanel.row(activity));
+        LinearLayout.LayoutParams powerSize = new LinearLayout.LayoutParams(-1, px(84));
         powerSize.topMargin = 0;
         content.addView(power, powerSize);
         power.setOnClickListener(view -> runControl(id, "toggle", json("entity_id", id), () -> {

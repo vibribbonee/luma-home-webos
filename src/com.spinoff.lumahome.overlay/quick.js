@@ -42,6 +42,7 @@
   }).catch(function(){if(relay===current)relay=null;});
  }
  function launch(id){if(id==='com.webos.app.home'){Luma.exec('/var/lib/webosbrew/lumahome/home-hook.sh stock').then(close);return;}Luma.prepareInput(id).then(function(){return Luma.luna('luna://com.webos.applicationManager/launch',{id:id});}).then(function(){return Luma.restoreInputVideo(id);}).then(close).catch(function(e){root.querySelector('.quick-status').textContent=e.message;});}
+ function stateText(state){state=String(state||'');return state?state.charAt(0).toUpperCase()+state.slice(1).replace(/_/g,' '):'';}
  function level(s){return Math.max(0,Math.min(100,Math.round((Number(s.attributes.brightness)||0)/2.55)));}
  var dimHold={},dimTimers={};
  function dimBy(id,delta){var s=ha&&ha.states[id];if(!ha||!ha.ready||!s||s.state==='unavailable'||s.state==='unknown')return;var held=dimHold[id]&&Date.now()<dimHold[id].until,current=held?dimHold[id].pct:(s.state==='on'?level(s):0),next=Math.max(0,Math.min(100,Math.round((current+delta)/10)*10));dimHold[id]={pct:next,until:Date.now()+2500};update();clearTimeout(dimTimers[id]);dimTimers[id]=setTimeout(function(){(next>0?ha.service('light','turn_on',id,{brightness_pct:next}):ha.service('light','turn_off',id)).catch(function(e){root.querySelector('.quick-status').textContent=e.message;});},250);}
@@ -68,41 +69,52 @@
   LumaLights.attach(lightPanel,card.dataset.entity,function(){return ha;},function(e){root.querySelector('.quick-status').textContent=e.message;},true);
   lightPanel.appendChild(lightPanel.querySelector('.light-actions'));
   root.querySelector('.quick-controls').hidden=true;
-  root.querySelector('.quick-label').hidden=true;
   root.querySelector('.quick-climate').hidden=true;
   root.querySelector('.quick-local-actions').hidden=true;
   root.appendChild(lightPanel);
   root.querySelector('.quick-title').textContent=ha.states[card.dataset.entity].attributes.friendly_name||card.dataset.entity;
-  root.querySelector('.overlay-close').onclick=backToControls;
+  var done=root.querySelector('.overlay-close');done.textContent='Back';done.onclick=backToControls;
   LumaNav.focus(lightPanel.querySelector('input'));
  }
  function backToControls(){
   if(!lightPanel)return;
   var previous=lightCard;lightPanel.remove();lightPanel=null;lightCard=null;
   root.querySelector('.quick-controls').hidden=false;
-  root.querySelector('.quick-label').hidden=false;
-  root.querySelector('.overlay-close').onclick=close;
+  var done=root.querySelector('.overlay-close');done.textContent='Done';done.onclick=close;
   update();if(previous&&document.contains(previous))LumaNav.focus(previous);
 
  }
+ // A cold start draws the last-known rows at once; the live connection then takes over.
+ var CACHE='luma-quick-cache',cacheTimer=0,cacheSig='';
+ function saveCache(){
+  if(!ha.ready||cacheTimer)return;
+  cacheTimer=setTimeout(function(){
+   cacheTimer=0;if(!ha.ready)return;
+   var keep={};Object.keys(helpers).map(function(k){return helpers[k];}).concat(ha.watchedIds()).forEach(function(id){var s=ha.states[id];if(s)keep[id]={state:s.state,attributes:s.attributes};});
+   var sig=JSON.stringify(keep);if(sig===cacheSig)return;cacheSig=sig;
+   try{localStorage.setItem(CACHE,sig);}catch(_){}
+  },3000);
+ }
+ function loadCache(){
+  try{var saved=JSON.parse(localStorage.getItem(CACHE)||'null');if(!saved)return;Object.keys(saved).forEach(function(id){if(!ha.states[id])ha.states[id]=saved[id];});ha.cached=true;}catch(_){}
+ }
  function update(){
   syncRelay();
-  if(ha.config){
-   var paired=!!ha.config.lumax_enabled;
-   root.querySelector('.quick-local-actions').hidden=paired||!!lightPanel;
-   try{localStorage.setItem('luma-quick-paired',String(paired));}catch(_){}
-  }
+  // Without Home Assistant the panel still switches inputs and homes; the Streamer apps need it.
+  var ready=!!ha.ready,shown=ready||!!ha.cached;saveCache();
+  root.querySelector('.quick-local-actions').hidden=!!lightPanel||(ready&&!!(ha.config&&ha.config.lumax_enabled));
+  root.querySelectorAll('.quick-streamer').forEach(function(b){b.hidden=!ready;});
   var ids=Luma.list(value('controls','[]')),container=root.querySelector('.quick-controls'),bookmark=LumaNav.bookmark(container);
-  root.querySelector('.quick-empty').hidden=ids.length!==0||!ha.ready;
-  var signature=JSON.stringify([ids,ids.map(function(i){var q=ha.states[i];return !!(i.indexOf('light.')===0&&q&&(q.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';}));})]);if(container.dataset.ids!==signature){container.innerHTML='';container.dataset.ids=signature;ids.forEach(function(id){var b=el('div','quick-button');b.tabIndex=0;b.setAttribute('role','button');b.dataset.navCard='';b.appendChild(el('span','quick-button-label'));b.onclick=function(e){if(e&&e.target.closest('input,label,.light-actions'))return;if(b.dataset.dim)selectLight(b,false);else toggleControl(b);};b.insertBefore(LumaIcons.icon(LumaIcons.control(id,ha.states[id])),b.firstChild);b.dataset.entity=id;var st=ha.states[id];if(id.indexOf('light.')===0&&st&&(st.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';})){b.dataset.dim='1';b.insertBefore(el('span','fill'),b.firstChild);b.addEventListener('wheel',function(e){e.preventDefault();dimBy(id,e.deltaY<0?10:-10);});}container.appendChild(b);});}
-  container.querySelectorAll('[data-entity]').forEach(function(b){var s=ha.states[b.dataset.entity];var held=dimHold[b.dataset.entity]&&Date.now()<dimHold[b.dataset.entity].until,pct=held?dimHold[b.dataset.entity].pct:(ha.ready&&s&&s.state==='on'?level(s):0);if(b.dataset.dim){var fill=b.querySelector('.fill');fill.style.width=pct+'%';fill.style.opacity=pct>0?'1':'0';}b.querySelector('.quick-button-label').textContent=(s&&s.attributes.friendly_name||b.dataset.entity)+'  ·  '+(ha.ready&&s?(b.dataset.dim&&(s.state==='on'||(held&&pct>0))?pct+'%':s.state):'Unavailable');b.setAttribute('aria-pressed',String(ha.ready&&s&&s.state==='on'));});
+  root.querySelector('.quick-empty').hidden=ids.length!==0||!shown;
+  var signature=JSON.stringify([ids,ids.map(function(i){var q=ha.states[i];return !!(i.indexOf('light.')===0&&q&&(q.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';}));})]);if(container.dataset.ids!==signature){container.innerHTML='';container.dataset.ids=signature;ids.forEach(function(id){var b=el('div','quick-button');b.tabIndex=0;b.setAttribute('role','button');b.dataset.navCard='';b.appendChild(el('span','quick-name'));b.appendChild(el('span','quick-state'));b.onclick=function(e){if(e&&e.target.closest('input,label,.light-actions'))return;if(b.dataset.dim)selectLight(b,false);else toggleControl(b);};b.insertBefore(LumaIcons.icon(LumaIcons.control(id,ha.states[id])),b.firstChild);b.dataset.entity=id;var st=ha.states[id];if(id.indexOf('light.')===0&&st&&(st.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';})){b.dataset.dim='1';b.insertBefore(el('span','fill'),b.firstChild);b.addEventListener('wheel',function(e){e.preventDefault();dimBy(id,e.deltaY<0?10:-10);});}container.appendChild(b);});}
+  container.querySelectorAll('[data-entity]').forEach(function(b){var s=ha.states[b.dataset.entity];var held=dimHold[b.dataset.entity]&&Date.now()<dimHold[b.dataset.entity].until,pct=held?dimHold[b.dataset.entity].pct:(shown&&s&&s.state==='on'?level(s):0);if(b.dataset.dim){var fill=b.querySelector('.fill');fill.style.width=pct+'%';fill.style.opacity=pct>0?'1':'0';}b.querySelector('.quick-name').textContent=s&&s.attributes.friendly_name||b.dataset.entity;b.querySelector('.quick-state').textContent=shown&&s?(b.dataset.dim&&(s.state==='on'||(held&&pct>0))?pct+'%':stateText(s.state)):'Unavailable';b.setAttribute('aria-pressed',String(!!(shown&&s&&s.state==='on')));});
   LumaLights.update(root,ha);LumaNav.restore(container,bookmark);
   root.querySelector('.quick-title').textContent=lightCard?(ha.states[lightCard.dataset.entity].attributes.friendly_name||lightCard.dataset.entity):value('room','Home');
   var climate=root.querySelector('.quick-climate'),readings=[];
   if(value('climate','on')!=='off'){
    [['temperature','Temperature','thermometer'],['humidity','Humidity','droplets'],['co2','Carbon dioxide','wind']].forEach(function(item){
     var sensor=ha.states[value(item[0],'')];
-    if(ha.ready&&sensor&&['unknown','unavailable'].indexOf(sensor.state)<0){
+    if(shown&&sensor&&['unknown','unavailable'].indexOf(sensor.state)<0){
      var raw=Number(sensor.state),places=item[0]==='temperature'?1:0;
      var text=(isFinite(raw)?raw.toLocaleString(undefined,{maximumFractionDigits:places}):sensor.state)+' '+(sensor.attributes.unit_of_measurement||'');
      readings.push({label:item[1],icon:item[2],value:text.trim()});
@@ -127,26 +139,22 @@
   root=el('aside','quick-panel');root.id='quickPanel';
   var heading=el('div','quick-heading');
   heading.appendChild(el('h1','quick-title','Home'));
-  var closeButton=el('button','overlay-close','×');
-  closeButton.setAttribute('aria-label','Close Room controls');
+  var closeButton=el('button','overlay-close quick-done','Done');
   closeButton.dataset.navZone='quick-header';
   closeButton.onclick=close;
   heading.appendChild(closeButton);
   root.appendChild(heading);
   var climate=el('div','quick-climate');climate.hidden=true;root.appendChild(climate);
-  root.appendChild(el('p','quick-label','Quick controls'));
   var empty=el('p','quick-empty','Choose room controls in Settings.');empty.hidden=true;root.appendChild(empty);
   var controls=el('div','quick-controls');controls.dataset.navZone='quick-controls';root.appendChild(controls);
   var local=el('div','quick-local-actions');
-  local.hidden=true;
-  try{local.hidden=localStorage.getItem('luma-quick-paired')!=='false';}catch(_){}
+  local.appendChild(el('p','quick-group','Watch'));
   var inputs=el('div','quick-inputs');inputs.dataset.navZone='quick-inputs';
   inputs.appendChild(button('HDMI 1',function(){launch('com.webos.app.hdmi1');},'monitor'));
   inputs.appendChild(button('HDMI 2',function(){launch('com.webos.app.hdmi2');},'monitor'));
-  inputs.appendChild(button('SmartTube',function(){streamer('smarttube');},'play'));
-  inputs.appendChild(button('Jellyfin',function(){streamer('jellyfin');},'play'));
+  [['SmartTube','smarttube'],['Jellyfin','jellyfin']].forEach(function(app){var b=button(app[0],function(){streamer(app[1]);},'play');b.className+=' quick-streamer';b.hidden=true;inputs.appendChild(b);});
   local.appendChild(inputs);
-  var fullHome=button('Open full home',function(){launch('com.spinoff.lumahome');},'house');
+  var fullHome=button('Luma Home',function(){launch('com.spinoff.lumahome');},'house');
   var stockHome=button('LG Home',function(){launch('com.webos.app.home');},'external-link');
   fullHome.dataset.navZone=stockHome.dataset.navZone='quick-action';
   local.appendChild(fullHome);local.appendChild(stockHome);root.appendChild(local);
@@ -162,12 +170,14 @@
     var line=root.querySelector('.quick-status');
     line.textContent=status;
     line.hidden=status==='Home Assistant connected';
+    if(ha&&status!=='Finding Home Assistant…')ha.cached=false;
+    if(ha&&!ha.ready)update();
    });
-   ha.watchFn=watchList;ha.connect();
+   ha.watchFn=watchList;loadCache();update();ha.connect();
   }else{update();if(!ha.ready)ha.connect();}
   root.querySelector('button').focus();
  };
- window.lumaOverlayStatus=function(){return {version:'0.7.4',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
+ window.lumaOverlayStatus=function(){return {version:'0.7.5',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
  // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
  // own control channel for what plain remote buttons cannot say (long-press OK, close).

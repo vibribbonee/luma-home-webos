@@ -81,7 +81,7 @@ final class LumaAnnouncement {
         TextView title = new TextView(context);
         LumaPanel.text(title, 21, LumaPanel.MUTED);
         title.setText("Home Assistant");
-        Button dismiss = LumaPanel.closeButton(context, "Dismiss announcement", this::close);
+        Button dismiss = LumaPanel.closeButton(context, "Close", this::close);
         card.addView(LumaPanel.heading(context, title, dismiss));
         TextView message = new TextView(context);
         LumaPanel.text(message, 29, LumaPanel.TEXT);

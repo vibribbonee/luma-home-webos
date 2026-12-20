@@ -48,11 +48,10 @@ button:focus {
 
 .overlay-close {
     flex: none;
-    width: 54px;
-    height: 48px;
+    padding: 12px 28px;
+    border-radius: 36px;
     font-size: 24px;
-    line-height: 1;
-    padding: 0;
+    line-height: 1.2;
 }
 
 .overlay-note {
@@ -90,12 +89,13 @@ button:focus {
 }
 
 #camera footer {
-    padding: 16px 22px;
+    padding: 18px 22px 18px 26px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 23px;
 }
 
-#status { font-size: 17px; color: var(--muted); margin-top: 6px; }
-#message { padding: 30px; font-size: 23px; }
+#title { font-size: 26px; }
+#status { font-size: 20px; color: var(--muted); margin-top: 4px; }
+#status:empty { display: none; }
+#message { padding: 34px 26px; font-size: 24px; color: var(--muted); }

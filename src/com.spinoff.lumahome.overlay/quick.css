@@ -1,101 +1,85 @@
+/* Quick panel: the same look as Luma Home's room panel (type, rows, focus), sized to sit beside
+   whatever is playing. Rows: icon, name, state on the right. Focus comes from navigation.css. */
 .quick-panel {
     position: absolute;
     right: 0;
     top: 0;
     bottom: 0;
-    width: 33.333%;
+    width: 680px;
     display: flex;
     flex-direction: column;
-    padding: 34px;
+    padding: 36px 34px 28px;
     overflow: hidden;
     background: var(--surface);
     border-left: 1px solid var(--line);
     color: var(--text);
 }
 
-.quick-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.quick-heading h1 { margin: 0; font-size: 39px; font-weight: 500; }
-.quick-heading .quick-button { width: auto; min-width: 54px; justify-content: center; }
-.quick-heading .quick-button-label:empty { display: none; }
-.quick-climate { display: flex; flex-wrap: wrap; margin: 0 0 10px; }
-.quick-reading { display: inline-flex; align-items: center; margin: 0 18px 6px 0; color: var(--muted); font-size: 23px; white-space: nowrap; }
-.quick-reading .luma-icon { width: 24px; height: 24px; margin-right: 7px; }
-.quick-label { margin: 12px 0 14px; color: var(--muted); font-size: 24px; }
-
-.quick-controls {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    padding: 5px;
-    margin: 0 -5px;
+.quick-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+.quick-heading h1 { margin: 0; font-size: 46px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-panel .quick-done {
+    width: auto;
+    height: auto;
+    flex: none;
+    margin-left: 20px;
+    padding: 14px 32px;
+    border-radius: 36px;
+    border: 1px solid var(--line);
+    background: var(--control);
+    font-size: 26px;
 }
 
+.quick-climate { display: flex; flex-wrap: wrap; margin: -10px 0 18px; }
+.quick-reading { display: inline-flex; align-items: center; margin: 0 22px 6px 0; color: var(--muted); font-size: 23px; white-space: nowrap; }
+.quick-reading .luma-icon { width: 24px; height: 24px; margin-right: 8px; }
+.quick-empty { margin: 0 0 18px; color: var(--muted); font-size: 24px; }
+.quick-group { margin: 26px 0 12px; color: var(--muted); font-size: 22px; }
+
+/* Room controls: the list scrolls when it is long; everything else follows it directly. */
+.quick-controls { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 8px; margin: -8px; }
+
 .quick-panel .quick-button {
+    position: relative;
     display: flex;
     align-items: center;
     width: 100%;
-    min-height: 66px;
-    padding: 12px 20px;
-    border-radius: 18px;
+    min-height: 96px;
+    margin: 0 0 14px;
+    padding: 0 26px 0 22px;
+    border-radius: 22px;
     border: 1px solid var(--line);
     background: var(--control);
     color: var(--text);
     text-align: left;
-    font-size: 26px;
-}
-
-.quick-panel .quick-button:focus {
-    outline: 3px solid var(--focus);
-    outline-offset: 1px;
-    background: #343743;
-}
-
-.quick-button > .luma-icon { width: 25px; height: 25px; margin-right: 9px; flex: none; }
-.quick-heading .quick-button > .luma-icon { margin: 0; }
-.quick-controls > .quick-button { position: relative; margin: 0 0 10px; }
-.quick-controls > .quick-button > .luma-icon, .quick-controls .fill { display: none; }
-.quick-controls > .quick-button > .quick-button-label { padding: 0; }
-.quick-controls > .quick-button[data-dim] { display: block; min-height: 66px; }
-.quick-controls > .quick-button[data-dim] > .quick-button-label {
-    display: block;
+    font-size: 28px;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
-.quick-controls > .quick-button[data-dim] .light-actions {
-    position: static;
-    justify-content: flex-start;
-    margin-top: 12px;
-}
-.quick-controls > .quick-button[data-dim]:not(:focus-within) .light-actions,
-.quick-controls > .quick-button[data-dim]:not(:focus-within) .light-slider { display: none; }
+.quick-button > .luma-icon { position: relative; flex: none; width: 30px; height: 30px; margin-right: 22px; }
+.quick-name { position: relative; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-state { position: relative; flex: none; margin-left: 18px; color: var(--muted); font-size: 23px; }
+.quick-button[aria-pressed=true] .quick-state { color: var(--text); }
 
-.quick-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
-.quick-inputs > .quick-button, .quick-local-actions > .quick-button, .quick-heading .quick-button {
-    width: 100%;
-    min-height: 48px;
-    padding: 9px 14px;
-    font-size: 20px;
-}
-.quick-heading .quick-button { width: auto; }
-.quick-local-actions > .quick-button { margin-top: 8px; }
-.quick-status { margin: 12px 0 0; color: var(--muted); font-size: 16px; line-height: 1.3; }
+/* A dimmable light shows its brightness as a thin bar along the bottom of the row. */
+.quick-button > .fill { position: absolute; left: 0; bottom: 0; height: 5px; width: 0; background: #ffc56b; transition: width .2s, opacity .2s; }
 
-.quick-empty { margin: 0; color: var(--muted); font-size: 23px; }
+/* Inputs, apps and homes: the same rows, two to a line. */
+.quick-inputs { display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: 14px; }
+.quick-local-actions > .quick-button { display: inline-flex; width: calc(50% - 7px); }
+.quick-local-actions > .quick-button + .quick-button { margin-left: 14px; }
+.quick-local-actions .quick-button { min-height: 76px; font-size: 25px; padding: 0 20px; }
+.quick-local-actions .quick-button > .luma-icon { width: 26px; height: 26px; margin-right: 16px; }
 
-.quick-light { flex: 1; overflow: auto; padding-top: 14px; }
-.quick-light .light-slider { margin: 0 0 28px; }
+.quick-status { margin: auto 0 0; padding-top: 18px; color: var(--muted); font-size: 20px; line-height: 1.35; }
+.quick-status:empty { display: none; }
+
+/* Light detail: OK on a light opens its brightness and warmth. */
+.quick-light { flex: 1; overflow: auto; padding: 8px 8px 0; margin: 0 -8px; }
+.quick-light .light-slider { margin: 0 0 34px; }
 .quick-light .slider-caption { color: var(--text); font-size: 26px; opacity: 1; }
-.quick-light .light-slider input { height: 12px; margin: 18px 0; }
-.quick-light .light-actions { display: block; margin-top: 28px; }
+.quick-light .light-slider input { height: 14px; margin: 20px 0; }
+.quick-light .light-actions { display: block; margin-top: 10px; }
 .quick-light .light-actions button {
-    width: 100%; min-height: 66px; padding: 12px 20px !important;
-    font-size: 26px !important; border-radius: 18px !important;
-    background: var(--control); text-align: left;
-}
-
-/* Match Android outlines without the full-launcher focus shadow. */
-.quick-panel .quick-button:focus, .quick-panel .overlay-close:focus {
- outline: none !important; outline-offset: 0;
- box-shadow: inset 0 0 0 3px #fff !important; background: #343743;
+    display: block; width: 100%; min-height: 84px; margin: 0 0 14px; padding: 0 26px !important;
+    border-radius: 22px !important; border: 1px solid var(--line) !important; background: var(--control); color: var(--text);
+    text-align: left; font-size: 27px !important; line-height: 1.2;
 }

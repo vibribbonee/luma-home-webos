@@ -22,15 +22,15 @@
   $('camera').style.width=width+'%';$('picture').style.height=Math.round(1920*width/100*9/16)+'px';
   var position=params.position||'top-right';$('camera').style.top=position.indexOf('bottom')===0?'auto':'38px';$('camera').style.bottom=position.indexOf('bottom')===0?'38px':'auto';$('camera').style.left=position.indexOf('left')>=0?'38px':'auto';$('camera').style.right=position.indexOf('left')>=0?'auto':'38px';
   $('camera').dataset.position=position;$('camera').dataset.size=width;if(window.lumaLayout)window.lumaLayout();
-  $('title').textContent=params.title||'Camera';$('message').hidden=false;$('picture').hidden=true;$('message').textContent='Connecting to camera…';$('status').textContent='Back to dismiss';
+  $('title').textContent=params.title||'Camera';$('message').hidden=false;$('picture').hidden=true;$('message').textContent='Connecting to camera…';$('status').textContent='';
   if(!/^camera\.[a-z0-9_]+$/.test(params.camera||'')){$('message').textContent='Choose a Home Assistant camera entity.';return;}
-  timer=setTimeout(function(){if(run===generation&&!frames){phase='error';$('message').textContent='Camera did not respond. Check its feed in Home Assistant.';timer=setTimeout(close,6000);}},15000);
+  timer=setTimeout(function(){if(run===generation&&!frames){phase='error';$('message').textContent='Camera not responding.';timer=setTimeout(close,6000);}},15000);
   if(!ha)ha=new Luma.HA(null,function(){},function(){});
   ha.changed=function(states){if(run!==generation)return;var s=states[params.camera];if(s&&!params.title)$('title').textContent=s.attributes.friendly_name||'Camera';};
   ha.status=function(status){if(run===generation&&!ha.ready)$('message').textContent=status;};ha.watchFn=function(){return [params.camera];};
   if(ha.ready)start(run,duration);else{ha.connect();waiting=setInterval(function(){if(run!==generation){clearInterval(waiting);return;}if(ha.ready){clearInterval(waiting);start(run,duration);}},50);}$('close').focus();
  }
- function decoded(run,duration){if(run!==generation)return;frames++;$('picture').hidden=false;$('message').hidden=true;phase='showing';if(!deadline){clearTimeout(timer);deadline=Date.now()+duration*1000;timer=setTimeout(close,duration*1000);countdown=setInterval(function(){$('status').textContent='Closes in '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+'s · Back to dismiss';},500);}}
+ function decoded(run,duration){if(run!==generation)return;frames++;$('picture').hidden=false;$('message').hidden=true;phase='showing';if(!deadline){clearTimeout(timer);deadline=Date.now()+duration*1000;timer=setTimeout(close,duration*1000);countdown=setInterval(function(){$('status').textContent='Closes in '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' s';},500);}}
  function start(run,duration){
   var mode=params.mode==='mjpeg'?'mjpeg':'snapshot';
   function load(nextMode){var path=(nextMode==='mjpeg'?'/api/camera_proxy_stream/':'/api/camera_proxy/')+params.camera;
@@ -42,7 +42,7 @@
     }
     function snapshot(){if(run!==generation||(deadline&&Date.now()>deadline))return;image.onload=function(){if(run!==generation)return;decoded(run,duration);refresh=setTimeout(snapshot,1000);};image.onerror=function(){if(run!==generation)return;phase='retrying';$('message').textContent='Camera unavailable · retrying';$('message').hidden=false;refresh=setTimeout(snapshot,1500);};ha.call({type:'auth/sign_path',path:path+'?_='+Date.now(),expires:20}).then(function(signed){if(run===generation)image.src=ha.current.url+signed.path;}).catch(function(){if(run===generation)refresh=setTimeout(snapshot,1500);});}
     snapshot();
-   }).catch(function(){if(run===generation){phase='error';$('message').textContent='Could not request this camera from Home Assistant.';$('message').hidden=false;}});
+   }).catch(function(){if(run===generation){phase='error';$('message').textContent='Camera unavailable.';$('message').hidden=false;}});
   }load(mode);
  }
  function notification(data){

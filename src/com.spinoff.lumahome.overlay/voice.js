@@ -43,7 +43,7 @@
   root.id = 'voicePanel';
   var heading = el('div', 'voice-heading');
   heading.appendChild(el('span', '', 'Home Assistant'));
-  var close = el('button', 'overlay-close', '×');
+  var close = el('button', 'overlay-close', 'Close');
   close.setAttribute('aria-label', 'Close voice');
   close.onclick = cancel;
   heading.appendChild(close);

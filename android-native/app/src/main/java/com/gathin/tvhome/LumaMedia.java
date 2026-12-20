@@ -259,18 +259,18 @@ final class LumaMedia {
         LinearLayout caption = new LinearLayout(activity);
         caption.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(activity);
-        LumaPanel.text(title, 23, LumaPanel.TEXT);
+        LumaPanel.text(title, 26, LumaPanel.TEXT);
         title.setText(name);
         caption.addView(title);
         cameraStatus = new TextView(activity);
-        LumaPanel.text(cameraStatus, 17, LumaPanel.MUTED);
-        cameraStatus.setPadding(0, px(6), 0, 0);
+        LumaPanel.text(cameraStatus, 20, LumaPanel.MUTED);
+        cameraStatus.setPadding(0, px(4), 0, 0);
         cameraStatus.setText("Connecting to camera…");
         caption.addView(cameraStatus);
-        Button closeCamera = LumaPanel.closeButton(activity, "Close camera", this::dismissCamera);
+        Button closeCamera = LumaPanel.closeButton(activity, "Close", this::dismissCamera);
         LinearLayout footer = new LinearLayout(activity);
         footer.setGravity(Gravity.CENTER_VERTICAL);
-        footer.setPadding(px(22), px(16), px(22), px(16));
+        footer.setPadding(px(26), px(18), px(22), px(18));
         footer.addView(caption, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         footer.addView(closeCamera);
         picture.addView(footer);
@@ -300,7 +300,7 @@ final class LumaMedia {
         cameraFrames.postDelayed(() -> {
             if (version != cameraGeneration || cameraReady) return;
             cameraFailed = true;
-            cameraStatus.setText("Camera did not respond. Check its feed in Home Assistant.");
+            cameraStatus.setText("Camera not responding.");
             cameraFrames.postDelayed(() -> {
                 if (version == cameraGeneration && !cameraReady) dismissCamera();
             }, 6000);
@@ -370,8 +370,8 @@ final class LumaMedia {
                 }
                 if (next == null) {
                     if (!cameraFailed) cameraStatus.setText("Camera unavailable · retrying");
-                } else if (cameraDeadline == 0) cameraStatus.setText("Back to dismiss");
-                else cameraStatus.setText("Closes in " + Math.max(0, (cameraDeadline - SystemClock.elapsedRealtime() + 999) / 1000) + "s · Back to dismiss");
+                } else if (cameraDeadline == 0) cameraStatus.setText("");
+                else cameraStatus.setText("Closes in " + Math.max(0, (cameraDeadline - SystemClock.elapsedRealtime() + 999) / 1000) + " s");
                 cameraFrames.postDelayed(() -> frame(address, token, id, view, version), next == null ? 3000 : 1500);
             });
         }, "luma-camera").start();
@@ -487,7 +487,7 @@ final class LumaMedia {
         TextView heading = new TextView(theme);
         heading.setText("Home Assistant");
         LumaPanel.text(heading, 21, LumaPanel.MUTED);
-        Button closeButton = LumaPanel.closeButton(theme, "Close voice", this::closeAssist);
+        Button closeButton = LumaPanel.closeButton(theme, "Close", this::closeAssist);
         card.addView(LumaPanel.heading(theme, heading, closeButton));
 
         assistStatus = new TextView(theme);
