@@ -97,7 +97,7 @@ final class LumaLink {
             int port = hdmiPort(app);
             if (port == 0) {
                 done.done(false, app == null
-                        ? "The LG TV was not found. Check that it is on and on the same network, then accept the prompt on the TV."
+                        ? "LG TV not found. Make sure it's on, then accept the prompt on the TV."
                         : "Switch the TV to the HDMI input of this Streamer, then try again.");
                 return;
             }

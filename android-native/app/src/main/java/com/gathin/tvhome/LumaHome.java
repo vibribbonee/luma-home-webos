@@ -614,11 +614,10 @@ final class LumaHome {
 
     private void explainLink() {
         LumaLink link = LumaLink.get(activity);
-        String text = "LumaX and the TV talk to each other directly, without Home Assistant.\n\n"
-                + "Google remote: tap Home for LumaX, hold Home for Room controls on whatever the TV shows.\n"
-                + "LG remote: the same buttons, once Luma Home's Home button shortcut is on (Luma Home → Settings → System & voice).\n\n"
-                + (link.tvHasLuma() ? "" : "Luma Home was not found on the TV. Install it from the Homebrew Channel to use the LG remote with LumaX; "
-                + "HDMI switching, LG apps and the Google remote in LG screens already work.\n\n")
+        String text = "LumaX and the TV talk directly, without Home Assistant.\n\n"
+                + "Home opens LumaX; hold Home for Room controls. The LG remote does the same once Luma Home's Home shortcut is on "
+                + "(Luma Home → Settings → System & voice).\n\n"
+                + (link.tvHasLuma() ? "" : "Install Luma Home on the TV (Homebrew Channel) to use the LG remote.\n\n")
                 + cecAdvice();
         LumaPanel.dialog(activity).setTitle("LG TV link").setMessage(text.trim())
                 .setPositiveButton("OK", (d, b) -> showLgSettings()).show();
@@ -628,9 +627,8 @@ final class LumaHome {
      *  and asks the TV to switch back before LumaX can run. Explain it when that setting is on. */
     private String cecAdvice() {
         int off = Settings.Global.getInt(activity.getContentResolver(), "hdmi_control_auto_device_off_enabled", -1);
-        if (off == 1) return "Tip: this Streamer goes to sleep when the TV switches to another input. The next Google remote press then wakes it and "
-                + "switches the TV back to it. To use the Google remote over other inputs, turn off \"Turn off device when TV is switched to another input\" "
-                + "in Google TV's Settings → System → Power & energy (or HDMI-CEC).";
+        if (off == 1) return "Tip: to use the Google remote on other inputs, turn off \"Turn off device when TV is switched to another input\" "
+                + "in Settings → System → Power & energy.";
         return "";
     }
 
@@ -774,9 +772,8 @@ final class LumaHome {
 
     private void explainSoundbar() {
         LumaPanel.dialog(activity).setTitle("Soundbar")
-                .setMessage("LumaX switches the TV and the soundbar itself, without Home Assistant. The soundbar is known by its own "
-                        + "device id, so a new IP address is found automatically.\n\nIP control must be on for the soundbar "
-                        + "(SmartThings app → soundbar → settings).")
+                .setMessage("LumaX switches the TV and soundbar itself, and finds the soundbar again if its address changes.\n\n"
+                        + "IP control must be on (SmartThings app → soundbar → settings).")
                 .setPositiveButton("OK", (d, b) -> showSoundbarSettings()).show();
     }
 
