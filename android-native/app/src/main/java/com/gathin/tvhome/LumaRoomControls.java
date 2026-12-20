@@ -91,7 +91,7 @@ final class LumaRoomControls {
         JSONArray requested = new JSONArray();
         for (int i = 0; i < ids.length(); i++) requested.put(ids.optString(i));
         for (String key : SENSORS) {
-            String sensor = settings.optString(paired ? key : "sensor_" + key);
+            String sensor = settings.optString(key, settings.optString("sensor_" + key));
             if (!sensor.isEmpty()) requested.put(sensor);
         }
         Consumer<Object> showStates = result -> {

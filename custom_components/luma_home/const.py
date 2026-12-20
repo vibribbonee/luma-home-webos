@@ -9,7 +9,7 @@ APP='com.spinoff.lumahome'
 OVERLAY=APP+'.overlay'
 PLATFORMS=['button','switch','select','number','sensor','binary_sensor','notify','assist_satellite']
 THEMES=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora','Ember','Slate','Clear']
-DEFAULTS={'room':'Home','pins':[],'controls':[],'temperature':'','humidity':'','co2':'','hdmi1':'HDMI 1','hdmi2':'HDMI 2','theme':'Twilight','background':'','palette':'','idle':2,'climate':True,'tilesize':'Standard','tiles':{},'columns':3,'lumax_enabled':False,'lumax_input':1,'home_button':False,'home_swap':True,'microphone':False,'voice_mode':'hold','voice_listen_seconds':15,'voice_silence_seconds':1.5,'voice_start_seconds':8,'voice_reply':True,'voice_pipeline':'','streamer_remote':'','streamer_adb':'','notification_seconds':15,'no_signal':False,'screensaver':False}
+DEFAULTS={'room':'Home','pins':[],'hidden_apps':[],'controls':[],'temperature':'','humidity':'','co2':'','hdmi1':'HDMI 1','hdmi2':'HDMI 2','theme':'Twilight','background':'','palette':'','idle':2,'climate':True,'tilesize':'Standard','tiles':{},'columns':3,'lumax_enabled':False,'lumax_input':1,'home_button':False,'home_swap':True,'microphone':False,'voice_mode':'hold','voice_listen_seconds':15,'voice_silence_seconds':1.5,'voice_start_seconds':8,'voice_reply':True,'voice_pipeline':'','streamer_remote':'','streamer_adb':'','notification_seconds':15,'no_signal':False,'screensaver':False}
 LEGACY={'room':'input_text.luma_home_room_name','pins':'input_text.luma_home_pinned_apps','controls':'input_text.luma_home_controls','temperature':'input_text.luma_home_temperature_entity','humidity':'input_text.luma_home_humidity_entity','hdmi1':'input_text.luma_home_hdmi_1_name','hdmi2':'input_text.luma_home_hdmi_2_name','theme':'input_select.luma_home_backdrop','background':'input_text.luma_home_background_image','idle':'input_number.luma_home_idle_minutes','climate':'input_boolean.luma_home_show_climate','tilesize':'input_select.luma_home_tile_size','tiles':'input_text.luma_home_tile_sizes'}
 DEFAULTS['lumax_activity'] = 'lumax://home'
 DEFAULTS['reverse_light_keys'] = None  # Preserve older Streamer-local preferences until anyone sets the shared option.
@@ -24,8 +24,8 @@ def validate_patch(patch):
     if not isinstance(patch,dict):raise HomeAssistantError('Settings must be an object.')
     for key,value in patch.items():
         if key not in DEFAULTS:raise HomeAssistantError(f'Unknown Luma setting: {key}')
-        if key in ('pins','controls'):
-            limit = 200 if key == 'controls' else 24
+        if key in ('pins','controls','hidden_apps'):
+            limit = 24 if key == 'pins' else 200
             if not isinstance(value,list) or len(value)>limit:raise HomeAssistantError(f'Choose no more than {limit} items.')
             if not all(isinstance(x,str) and len(x)<160 for x in value):raise HomeAssistantError('Invalid item list.')
             value=list(dict.fromkeys(PIN_MIGRATION.get(x,x) for x in value))

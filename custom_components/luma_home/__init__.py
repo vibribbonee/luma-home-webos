@@ -49,7 +49,7 @@ async def async_setup(hass:HomeAssistant,config):
         elif name=='launch_app':await tv.launch_app(d['app'])
         elif name=='set_settings':await tv.update(d['settings'])
     schemas={
-      'open':{vol.Optional('view',default='home'):vol.In(['home','quick','idle','settings']),vol.Optional('tab',default='pins'):vol.In(['pins','widgets','appearance','system'])},
+      'open':{vol.Optional('view',default='home'):vol.In(['home','quick','idle','settings']),vol.Optional('tab',default='pins'):vol.In(['setup','pins','widgets','appearance','remote','streamer','ha','soundbar','system'])},
       'select_input':{vol.Required('input'):vol.All(vol.Coerce(int),vol.Range(min=1,max=2)),vol.Optional('watch',default=True):cv.boolean},
       'show_camera':{vol.Required('camera'):cv.entity_id,vol.Optional('seconds',default=15):vol.All(vol.Coerce(int),vol.Range(min=3,max=120)),vol.Optional('position',default='top-right'):vol.In(['top-right','top-left','bottom-right','bottom-left']),vol.Optional('size',default=25):vol.All(vol.Coerce(int),vol.Range(min=15,max=45)),vol.Optional('mode',default='mjpeg'):vol.In(['snapshot','mjpeg']),vol.Optional('title',default=''):cv.string},
       'notify':{vol.Required('message'):cv.string,vol.Optional('title',default=''):cv.string,vol.Optional('seconds'):vol.All(vol.Coerce(int),vol.Range(min=3,max=120)),vol.Optional('image',default=''):cv.string},

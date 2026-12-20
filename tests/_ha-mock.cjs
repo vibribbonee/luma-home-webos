@@ -1,4 +1,4 @@
-exports.setup=({boot,catalogDelayMs=0,discoveryDelayMs=0,climate=false,catalogArtwork={},catalogUnavailable=false})=>{
+exports.setup=({boot,catalogDelayMs=0,discoveryDelayMs=0,climate=false,catalogArtwork={},catalogUnavailable=false,noHa=false,sharedJson=null})=>{
   const settings={room:'Test room',pins:['org.jellyfin.webos','luma:app/smarttube'],controls:['light.test','switch.test','switch.two'],temperature:'',humidity:'',hdmi1:'HDMI 1',hdmi2:'HDMI 2',theme:'Forest',background:'',palette:'',climate:true,idle:2,tilesize:'Standard',tiles:{},columns:3,home_button:true,microphone:true,voice_reply:true,voice_mode:'hold',voice_listen_seconds:15,voice_start_seconds:8,voice_silence_seconds:1.5,no_signal:false,screensaver:false};
   const states={'light.test':{entity_id:'light.test',state:'on',attributes:{friendly_name:'Test light',brightness:128,supported_color_modes:['color_temp'],color_temp_kelvin:3000,min_color_temp_kelvin:2000,max_color_temp_kelvin:6500}},'switch.test':{entity_id:'switch.test',state:'off',attributes:{friendly_name:'Test switch'}},'switch.two':{entity_id:'switch.two',state:'on',attributes:{friendly_name:'Second switch'}}};
   if(climate) {
@@ -20,7 +20,7 @@ exports.setup=({boot,catalogDelayMs=0,discoveryDelayMs=0,climate=false,catalogAr
    }else if(uri.includes('hbchannel')){
     window.commands.push(p.command);
     let result={success:true,returnValue:true};
-    if(p.command.includes('discover-ha'))result={url:'http://ha.invalid',token:'test-only',tv_id:'tv-stable-id'};
+    if(p.command.includes('discover-ha'))result=noHa?{error:'No Home Assistant found'}:{url:'http://ha.invalid',token:'test-only',tv_id:'tv-stable-id'};else if(p.command.includes('shared.json'))result=window.sharedJson||sharedJson||{};
     else if(p.command.includes('--artwork'))result=catalogArtwork;
     else if(p.command.includes('list-apps.py'))result=window.catalogUnavailable?{error:'Catalog unavailable'}:boot.catalog;
     r.stdoutString=JSON.stringify(result);

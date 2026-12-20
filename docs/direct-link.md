@@ -39,14 +39,14 @@ LumaX rejects a request whose time is more than 60 s off, whose nonce it has see
 or whose signature does not match. Bodies are JSON, at most 16 KiB.
 
 Every body the TV sends also carries `tv_version` (the Luma Home version installed on the TV). LumaX keeps
-the last one and, in **Settings → TV app**, says when a newer Luma Home is released and can open the Homebrew
+the last one and, in **Settings → System → TV app**, says when a newer Luma Home is released and can open the Homebrew
 Channel on the TV to install it.
 
 | Path | Body | Effect |
 |---|---|---|
 | `POST /v1/ping` | `{}` | `{id, name, version, input}` — health check |
 | `POST /v1/home` | `{"view": "home" \| "quick"}` | `home`: bring the LumaX launcher to the front. `quick`: show Room controls over the Streamer's picture |
-| `POST /v1/settings` | `{"home_swap": bool, ...}` | a shared preference changed on the TV |
+| `POST /v1/settings` | `{"shared": {"values": {...}, "times": {...}}}` | shared settings changed on the TV (also sent in full when Luma Home starts) |
 
 The TV switches its own input with `luna://com.webos.applicationManager/launch` — it does not wait for the
 Streamer. If the Streamer does not answer (asleep, unplugged, off the network) the input still switches.
@@ -64,7 +64,23 @@ All through the LG API, so it needs nothing installed on the TV beyond what LG s
 | Open the LG quick panel | `system.launcher/launch` of `com.spinoff.lumahome.overlay` with `{quick: true}` |
 | Long-press OK in the quick panel | relaunch of the overlay with `{remote_key: "ok_hold"}` |
 | App list and icons for the Streamer launcher | `com.webos.applicationManager/listLaunchPoints` |
-| Shared preferences, link address changes | `configure` relaunch of the overlay (applied in the background) |
+| Shared settings, link address changes | `configure` relaunch of the overlay with `shared` and `link` (applied in the background) |
+
+## Shared settings
+
+Both apps show the same Settings sections, and the room's settings are one set: room name, sensors and controls,
+backdrop and picture, idle clock, room widgets, Home button and voice choices, the TV's dock pins and hidden apps.
+Each side keeps its own copy with the time of every change, and **the newest change wins**:
+
+- Over the link, without Home Assistant: the TV sends `POST /v1/settings`, LumaX sends `configure.shared`
+  (kept in `shared.json` on the TV). When one comes back after being off, they swap their full lists.
+- With Home Assistant, changes also go to the Luma Home room there; changes made while it was offline go once it
+  is back.
+- LumaX leads the apps: its first four TV tiles become the TV's dock. Hiding a TV app on either side hides it on
+  both.
+
+The list lives in three places (TV `app.js`, `runtime-config.py`, LumaX `SharedSettings.java`);
+`tests/test_shared_settings.py` checks they match each other and Home Assistant.
 
 ## What each button does
 

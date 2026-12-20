@@ -7,16 +7,43 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import lumax_link
 import soundbar
 ROOT='/var/lib/webosbrew/lumahome'
+try:unicode
+except NameError:unicode=str
 def write(name,value):
     path=ROOT+'/'+name+'.json';tmp=path+'.tmp'
     with open(tmp,'w') as f:json.dump(value,f)
     os.chmod(tmp,384);os.rename(tmp,path)
+# Settings shared with LumaX (docs/direct-link.md); same list as app.js SHARED and SharedSettings.java.
+SHARED={'pins':list,'hidden_apps':list,'room':str,'temperature':str,'humidity':str,'co2':str,'controls':list,'tiles':dict,'tilesize':str,'columns':(2,3),'theme':str,'background':str,'hdmi1':str,'hdmi2':str,'idle':(0,60),'climate':bool,'home_swap':bool,'home_button':bool,'input_button_cycle':bool,'microphone':bool,'no_signal':bool,'screensaver':bool,'voice_mode':str,'voice_reply':bool,'voice_reply_speaker':str,'voice_reply_output':str,'voice_listen_seconds':(3,30),'voice_start_seconds':(3,20),'voice_silence_seconds':(.5,5),'reverse_light_keys':bool}
+def shared_ok(key,value):
+    rule=SHARED[key]
+    if rule is bool:return isinstance(value,bool)
+    if rule is str:return isinstance(value,(str,unicode)) and len(value)<=2048
+    if rule is list:return isinstance(value,list) and len(value)<=200 and all(isinstance(x,(str,unicode)) and len(x)<160 for x in value)
+    if rule is dict:return isinstance(value,dict) and len(value)<=200
+    return not isinstance(value,bool) and isinstance(value,(int,float)) and rule[0]<=value<=rule[1]
+def merge_shared(incoming):
+    """Keeps LumaX's newer shared settings in shared.json (newest change wins) and returns the ones that changed."""
+    try:cur=json.load(open(ROOT+'/shared.json'))
+    except (IOError,ValueError):cur={}
+    values=cur.setdefault('values',{});times=cur.setdefault('times',{})
+    vals=(incoming or {}).get('values') or {};stamps=(incoming or {}).get('times') or {};changed={}
+    for key,value in vals.items():
+        stamp=stamps.get(key)
+        if key not in SHARED or isinstance(stamp,bool) or not isinstance(stamp,(int,float)) or not shared_ok(key,value):continue
+        if stamp>times.get(key,0):values[key]=value;times[key]=stamp;changed[key]=value
+    if changed:write('shared',cur)
+    return changed
 def main():
     data=json.loads(base64.b64decode(sys.argv[1]));cfg=data.get('settings',{})
     allowed={'voice_mode':('hold','tap'),'voice_listen_seconds':(3,30),'voice_silence_seconds':(.5,5),'voice_start_seconds':(3,20),'voice_reply':bool,'voice_pipeline':str,'lumax_enabled':bool,'lumax_input':(1,2),'input_button_cycle':bool,'home_button':bool,'home_swap':bool,'microphone':bool,'no_signal':bool,'screensaver':bool}
     current={}
     try:current=json.load(open(ROOT+'/runtime.json'))
     except (IOError,ValueError):pass
+    if 'shared' in data:
+        # Shared settings LumaX changed: the runtime ones apply now, the app reads the rest from shared.json.
+        for key,value in merge_shared(data['shared']).items():
+            if key in allowed and not (key=='voice_mode' and value not in ('hold','tap')):cfg[key]=value
     for key,value in cfg.items():
         if key not in allowed:continue
         rule=allowed[key]

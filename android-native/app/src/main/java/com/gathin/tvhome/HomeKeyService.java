@@ -239,7 +239,14 @@ public class HomeKeyService extends AccessibilityService {
                 handler.post(HomeKeyService::applyLink);
                 return LgDirect.json("ok", true);
             case "/v1/settings":
-                if (body.has("home_swap")) link.setHomeSwap(body.optBoolean("home_swap", true), true);
+                SharedSettings shared = SharedSettings.get(this);
+                String before = shared.signature();
+                org.json.JSONObject sent = body.optJSONObject("shared");
+                if (sent != null) shared.merge(sent.optJSONObject("values"), sent.optJSONObject("times"));
+                else if (body.has("home_swap")) shared.merge(LgDirect.json("home_swap", body.optBoolean("home_swap", true)),
+                        LgDirect.json("home_swap", System.currentTimeMillis()));
+                link.receivedShared(before);
+                handler.post(link::refresh);
                 return LgDirect.json("ok", true);
             default:
                 return null;

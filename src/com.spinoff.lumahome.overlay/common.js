@@ -63,7 +63,7 @@
   var self=this,helpers=(window.LUMA_BOOTSTRAP&&window.LUMA_BOOTSTRAP.helpers)||{};
   Object.keys(self.config).forEach(function(k){if(!helpers[k])helpers[k]='luma_config.'+k;var v=self.config[k];self.states[helpers[k]]={entity_id:helpers[k],state:typeof v==='boolean'?(v?'on':'off'):typeof v==='object'?JSON.stringify(v):String(v),attributes:{}};});
   if(!self.loading)self.changed(self.states);
-  if(global.LumaRuntime)global.LumaRuntime.configure(config).catch(function(){});
+  if(global.LumaRuntime)global.LumaRuntime.configure(this.overlayPending?this.overlayPending(config):config).catch(function(){});
  };
  HA.prototype.setConfig=function(patch){var self=this;var next=(self.writeQueue||Promise.resolve()).catch(function(){}).then(function(){var checked=typeof patch==='function'?patch(self.config):patch;return self.call({type:'luma_home/config/set',entry_id:self.entryId,settings:checked});}).then(function(c){self.applyConfig(c);return c;});self.writeQueue=next;return next;};
  HA.prototype.report=function(data){return this.call({type:'luma_home/report',entry_id:this.entryId,status:data});};

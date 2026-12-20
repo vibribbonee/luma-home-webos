@@ -65,7 +65,10 @@ final class LumaLink {
         return id;
     }
     /** Tap Home opens the launcher (true) or room controls (false); shared with the TV. */
-    boolean homeSwap() { return prefs.getBoolean("home_swap", true); }
+    boolean homeSwap() {
+        JSONObject shared = SharedSettings.get(context).values();
+        return shared.has("home_swap") ? shared.optBoolean("home_swap", true) : prefs.getBoolean("home_swap", true);
+    }
     String tvName() { return prefs.getString("tv_name", "LG TV"); }
     /** The Luma Home version on the TV, as it last reported it over the link; empty when unknown. */
     String tvAppVersion() { return prefs.getString("tv_app_version", ""); }
@@ -120,11 +123,15 @@ final class LumaLink {
         if (host == null) { done.done(false, "This Streamer has no network address."); return; }
         JSONObject link = LgDirect.json("id", id(), "name", deviceName(context), "host", host, "port", PORT,
                 "secret", secret(), "input", input());
-        JSONObject settings = LgDirect.json("lumax_enabled", true, "lumax_input", input(), "home_swap", homeSwap());
+        JSONObject settings = LgDirect.json("lumax_enabled", true, "lumax_input", input());
         String soundbar = String.valueOf(SoundbarDirect.get(context).forTv());
-        configureTv(LgDirect.json("link", link, "settings", settings, "soundbar", SoundbarDirect.get(context).forTv()), (ok, message) -> {
+        SharedSettings shared = SharedSettings.get(context);
+        String sharedSignature = shared.signature();
+        configureTv(LgDirect.json("link", link, "settings", settings, "soundbar", SoundbarDirect.get(context).forTv(),
+                "shared", shared.forTv()), (ok, message) -> {
             prefs.edit().putBoolean("tv_luma", ok).putString("pushed_host", ok ? host : "")
-                    .putString("pushed_soundbar", ok ? soundbar : "").apply();
+                    .putString("pushed_soundbar", ok ? soundbar : "")
+                    .putString("pushed_shared", ok ? sharedSignature : "").apply();
             done.done(ok, ok ? null : message);
         });
     }
@@ -136,13 +143,39 @@ final class LumaLink {
         String host = localIpv4();
         boolean moved = host != null && !host.equals(prefs.getString("pushed_host", ""));
         boolean soundbar = !String.valueOf(SoundbarDirect.get(context).forTv()).equals(prefs.getString("pushed_soundbar", ""));
-        if (moved || soundbar) push((ok, message) -> { });
+        boolean shared = !SharedSettings.get(context).signature().equals(prefs.getString("pushed_shared", ""));
+        if (moved || soundbar || shared) push((ok, message) -> { });
     }
 
-    void setHomeSwap(boolean swap, boolean fromTv) {
+    void setHomeSwap(boolean swap) {
         prefs.edit().putBoolean("home_swap", swap).apply();
-        if (!fromTv && linked()) configureTv(LgDirect.json("settings", LgDirect.json("home_swap", swap)), (ok, m) -> { });
+        SharedSettings.get(context).set(context, "home_swap", swap);
     }
+
+    /** Settings that take effect on the TV straight away (also understood by Luma Home before 0.7.8). */
+    private static final java.util.Set<String> TV_RUNTIME = new java.util.HashSet<>(java.util.Arrays.asList(
+            "home_swap", "home_button", "input_button_cycle", "microphone", "no_signal", "screensaver",
+            "voice_mode", "voice_reply", "voice_listen_seconds", "voice_start_seconds", "voice_silence_seconds"));
+
+    /** A shared setting changed on this Streamer: tell the TV now. If it can't hear us, the next refresh() sends
+     *  everything again. */
+    void sendShared(JSONObject values, JSONObject times) {
+        if (!linked()) return;
+        JSONObject runtime = new JSONObject();
+        for (java.util.Iterator<String> it = values.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (TV_RUNTIME.contains(key)) try { runtime.put(key, values.opt(key)); } catch (org.json.JSONException ignored) { }
+        }
+        configureTv(LgDirect.json("shared", LgDirect.json("values", values, "times", times), "settings", runtime),
+                (ok, m) -> { if (!ok) prefs.edit().putString("pushed_shared", "").apply(); });
+    }
+
+    /** The TV just sent these: it has them, so they need not go back. */
+    void receivedShared(String signatureBefore) {
+        if (prefs.getString("pushed_shared", "").equals(signatureBefore))
+            prefs.edit().putString("pushed_shared", SharedSettings.get(context).signature()).apply();
+    }
+
 
     /** The TV unlinked: forget the secret here (the LG pairing itself stays). */
     void forgetLocally() {

@@ -70,12 +70,29 @@ final class LibraryApps {
         }
         if (onHome) {
             if (!write(store(context, false), additions, pkg, true)) return false;
-            return !removed.contains(pkg) || write(store(context, true), removed, pkg, false);
+            if (removed.contains(pkg) && !write(store(context, true), removed, pkg, false)) return false;
+            shareTvHidden(context, pkg);
+            return true;
         }
         // The removal takes precedence over theme defaults and any previous explicit addition.
         if (!write(store(context, true), removed, pkg, true)) return false;
         if (additions.contains(pkg)) write(store(context, false), additions, pkg, false);
+        shareTvHidden(context, pkg);
         return true;
+    }
+
+    /** LumaX applying the TV's list: no echo of each step back to the TV. */
+    static boolean applyingShared;
+
+    /** A TV app hidden or shown here hides or shows it in Luma Home on the TV too (shared hidden_apps). */
+    private static void shareTvHidden(Context context, String pkg) {
+        if (applyingShared || !pkg.startsWith(LumaHome.REMOTE)) return;
+        org.json.JSONArray ids = new org.json.JSONArray();
+        for (String hidden : loadRemoved(context)) {
+            String id = LumaHome.tvAppId(hidden);
+            if (id != null) ids.put(id);
+        }
+        SharedSettings.get(context).set(context, "hidden_apps", ids);
     }
 
     static boolean restoreShortcut(Context context, String pkg) {

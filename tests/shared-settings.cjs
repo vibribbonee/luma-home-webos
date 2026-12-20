@@ -1,0 +1,31 @@
+// Without Home Assistant the TV still saves settings, sends shared ones to LumaX, and takes LumaX's newer ones.
+const {launch}=require('./_launch.cjs');
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.resolve(__dirname,'..'),boot=JSON.parse(fs.readFileSync(root+'/ha/bootstrap.json'));
+const sent=page=>page.evaluate(()=>window.commands.filter(c=>c.includes('lumax_link.py settings ')).map(c=>JSON.parse(decodeURIComponent(escape(atob(c.split('settings ')[1].trim()))))));
+(async()=>{const browser=await launch();try{
+ const page=await browser.newPage({viewport:{width:1920,height:1080}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const now=Date.now();
+ await page.addInitScript(require('./_ha-mock.cjs').setup,{boot,noHa:true,sharedJson:{values:{theme:'Coast',room:'Den'},times:{theme:now,room:now}}});
+ await page.goto('file://'+root+'/src/com.spinoff.lumahome/index.html');
+ await page.waitForFunction(()=>document.body.dataset.theme==='Coast');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('luma-settings')).room),'Den','LumaX\'s newer room name is kept');
+ await page.locator('#settingsBtn').click();await page.locator('[data-tab="appearance"]').click();
+ await page.locator('[data-setting="theme"]').selectOption('Ember');
+ await page.waitForFunction(()=>document.body.dataset.theme==='Ember');
+ assert.equal(await page.locator('#settingsError').textContent(),'','no Home Assistant error');
+ await page.waitForFunction(()=>window.commands.some(c=>c.includes('lumax_link.py settings ')));
+ const theme=(await sent(page)).find(b=>b.shared.values.theme==='Ember');
+ assert(theme&&theme.shared.times.theme>=now,'the change goes to LumaX with its time');
+ await page.locator('#closeSettings').click();await page.locator('[data-tab="pins"]').click();
+ const hide=page.getByRole('button',{name:/^Hide /}).first();const label=await hide.getAttribute('aria-label');await hide.click();
+ await page.waitForFunction(()=>window.commands.some(c=>{if(!c.includes('lumax_link.py settings '))return false;const b=JSON.parse(decodeURIComponent(escape(atob(c.split('settings ')[1].trim()))));return b.shared.values.hidden_apps&&b.shared.values.hidden_apps.length===1;}));
+ await page.evaluate(()=>{window.sharedJson={values:{theme:'Slate'},times:{theme:1}};});
+ await page.reload();
+ await page.waitForFunction(()=>document.body.dataset.theme==='Ember');
+ assert.equal(await page.evaluate(()=>document.body.dataset.theme),'Ember','an older LumaX value does not win, and the choice survives a restart');
+ await page.locator('#settingsBtn').click();await page.locator('[data-tab="pins"]').click();
+ assert.equal(await page.getByRole('button',{name:label.replace('Hide','Show'),exact:true}).count(),1,'the hidden app stays hidden');
+ assert.deepStrictEqual(errors,[]);
+ console.log('Passed: settings without Home Assistant, newest change wins between TV and LumaX, shared hidden apps.');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

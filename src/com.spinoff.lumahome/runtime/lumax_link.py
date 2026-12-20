@@ -14,6 +14,7 @@ from __future__ import print_function
 import binascii
 import hashlib
 import hmac
+import base64
 import json
 import os
 import re
@@ -155,7 +156,9 @@ def main(argv):
         elif command in ('home', 'quick'):
             reply = call('/v1/home', {'view': command})
         elif command == 'settings' and len(argv) > 2:
-            reply = call('/v1/settings', json.loads(argv[2]))
+            raw = argv[2]
+            body = json.loads(raw if raw.startswith('{') else base64.b64decode(raw).decode('utf-8'))
+            reply = call('/v1/settings', body)
         else:
             print('Unknown command', file=sys.stderr)
             return 2

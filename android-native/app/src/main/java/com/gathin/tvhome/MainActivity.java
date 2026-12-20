@@ -479,7 +479,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         festival = cfg.festival;
         festive = festival.active(LocalDate.now());
         liveTvPkg = cfg.liveTvPackage;
-        idleClockMs = cfg.homeIdleClockMinutes * MINUTE_MS;
+        idleClockMs = (sharedIdleMinutes >= 0 ? sharedIdleMinutes : cfg.homeIdleClockMinutes) * MINUTE_MS;
         backOpensClock = cfg.backOpensClock;
         bootToLiveTv = cfg.bootToLiveTv;
         openOnStartChoice = cfg.openOnStartChoice;
@@ -1316,6 +1316,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         restartIdleClock();
     }
 
+    /** Settings → Appearance → Idle clock, shared with Luma Home on the TV; -1 keeps config.xml's. */
+    private int sharedIdleMinutes = -1;
+
+    void setIdleClockMinutes(int minutes) {
+        sharedIdleMinutes = Math.max(0, minutes);
+        idleClockMs = sharedIdleMinutes * MINUTE_MS;
+        restartIdleClock();
+    }
+
+    /** Settings → Apps → Reorder apps. */
+    void startReorder() { if (!reordering) toggleReorder(); }
+
     private void restartIdleClock() {
         root.removeCallbacks(showIdleClock);
         if (resumed && idleClockMs > 0) root.postDelayed(showIdleClock, idleClockMs);
@@ -1701,6 +1713,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             Order order = new Order(Order.dockKey(dockApps), keys, docked);
             if (Order.save(Order.file(this), order)) {
                 adapter.setSavedOrder(Order.ranks(order, dockApps), Order.docked(order, dockApps));
+                if (luma != null) luma.tvOrderChanged(keys);
             } else {
                 Toast.makeText(this, R.string.reorder_not_saved, Toast.LENGTH_SHORT).show();
             }

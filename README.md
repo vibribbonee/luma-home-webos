@@ -49,9 +49,9 @@ The optional **Input button switches HDMI 1 / HDMI 2** setting replaces LG’s i
 1. Open **Luma Home → Configure** in Home Assistant for the LG. Select the Streamer’s remote and HDMI port, then enable **LumaX Home routing**.
 2. In LumaX on the Streamer, **Settings → Home Assistant → Luma Home room**, choose the LG’s room. On the LG, enable **Home button shortcut** and **Home Assistant microphone** under **Remote and assistant**.
 
-Tap Home to open the Streamer. Hold Home for Room controls on the active input. Swap the shortcuts for both remotes in **LumaX settings**. Assist and HA camera alerts also follow the active input. Use **LumaX settings → LG idle and no signal** to manage the LG’s idle clock and no-signal options.
+Tap Home to open the Streamer. Hold Home for Room controls on the active input. Swap them for both remotes in **Settings → Remote and assistant → Tap Home opens**. Assist and HA camera alerts also follow the active input. Use **LumaX settings → LG idle and no signal** to manage the LG’s idle clock and no-signal options.
 
-To hide a tile on the Streamer, hold OK and select **Hide app**. Restore it under **LumaX settings → Hidden apps**. On the LG, use **Settings → Apps**.
+To hide a tile on the Streamer, hold OK and select **Hide app**. Restore it under **Settings → Apps → Hidden apps**. Hidden TV apps are hidden on both.
 
 ## Use it with Home Assistant
 

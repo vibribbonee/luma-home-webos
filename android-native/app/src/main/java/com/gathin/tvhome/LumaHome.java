@@ -58,6 +58,7 @@ final class LumaHome {
     private final TextView[] values = new TextView[SENSOR_KEYS.length];
     private JSONObject preferences;
     private JSONObject config;
+    private final SharedSettings shared;
     private JSONObject lgIcons;
     private String cachedConfig;
     private String iconVersion, iconTv, iconRequest = "";
@@ -83,6 +84,18 @@ final class LumaHome {
                 json("camera", state.optString("entity_id"), "title", entityLabel(state))));
         media.observeRoomControls(roomControls);
         preferences = parse(credentials.get());
+        shared = SharedSettings.get(activity);
+        // LumaX before 0.5.5 kept the Streamer-only room here; the shared settings take it over once.
+        for (String kind : SENSOR_KEYS) if (!preferences.optString("sensor_" + kind).isEmpty()) shared.seed(kind, preferences.optString("sensor_" + kind));
+        if (preferences.optJSONArray("controls") != null) shared.seed("controls", preferences.optJSONArray("controls"));
+        shared.listen(() -> {
+            applyAppearance();
+            if (shared.has("hidden_apps")) applyTvHidden();
+            if (!active) return;
+            buildTiles(true);
+            flushShared();
+            if (socket.isReady()) refresh();
+        });
         cachedConfig = cache.getString("catalog", "{}");
         config = parse(cachedConfig);
         lgIcons = parse(cache.getString("lg-icons", "{}"));
@@ -102,6 +115,7 @@ final class LumaHome {
         }
         renderReadings(new JSONArray());
         buildTiles(false);
+        applyAppearance();
     }
 
     List<AppAdapter.Entry> tiles() { return tiles; }
@@ -115,8 +129,8 @@ final class LumaHome {
         if (directLinked()) LgCatalog.get(activity).refresh(false, () -> { tileSignature = null; buildTiles(true); });
         update.checkDaily(release -> {
             if (!active) return;
-            if (release != null) message("LumaX " + release.version + " is available in Settings → Software update.");
-            else if (tvUpdate() != null) message("Luma Home " + tvUpdate() + " is out for the TV: Settings → TV app.");
+            if (release != null) message("LumaX " + release.version + " is available in Settings → System.");
+            else if (tvUpdate() != null) message("Luma Home " + tvUpdate() + " is out for the TV: Settings → System.");
         });
         HomeKeyService.applyLumaHomeShortcut();
         if (!preferences.optString("token").isEmpty()) connect();
@@ -225,6 +239,14 @@ final class LumaHome {
             put(updated, "catalog", catalog);
         }
         config = updated;
+        JSONObject news = shared.fromHomeAssistant(updated.optJSONObject("settings"));
+        if (news.length() > 0) {
+            JSONObject stamps = json();
+            for (java.util.Iterator<String> it = news.keys(); it.hasNext(); ) { String key = it.next(); put(stamps, key, shared.time(key)); }
+            LumaLink.get(activity).sendShared(news, stamps);
+        }
+        flushShared();
+        applyAppearance();
         String saved = json("tv_id", tv, "entry_id", config.optString("entry_id"), "streamer_only", config.optBoolean("streamer_only"),
                 "catalog", catalog, "settings", sharedSettings()).toString();
         if (!saved.equals(cachedConfig)) {
@@ -246,13 +268,76 @@ final class LumaHome {
         });
     }
 
+    /** The room's settings: Home Assistant's copy of the Luma Home room, under the shared ones kept here. */
+    /** dev.lumax.remote.app.X → X, dev.lumax.remote.inputN → com.webos.app.hdmiN: the TV's own app ids. */
+    static String tvAppId(String pkg) {
+        if (pkg == null || !pkg.startsWith(REMOTE)) return null;
+        String key = pkg.substring(REMOTE.length()).replaceFirst("/.*$", "");
+        if (key.startsWith("app.")) return key.substring(4);
+        if (key.matches("input[1-4]")) return "com.webos.app.hdmi" + key.substring(5);
+        return null;
+    }
+
+    static String tvTilePackage(String id) {
+        java.util.regex.Matcher input = java.util.regex.Pattern.compile("com\\.webos\\.app\\.hdmi([1-4])").matcher(id);
+        if (input.matches()) return REMOTE + "input" + input.group(1);
+        return id.matches("[A-Za-z0-9._-]+") ? REMOTE + "app." + id : null;
+    }
+
+    /** LumaX leads: the first four TV tiles in its order become the TV's dock (shared pins). */
+    void tvOrderChanged(List<String> keys) {
+        JSONArray pins = new JSONArray();
+        for (String key : keys) {
+            String id = tvAppId(key);
+            if (id != null && pins.length() < 4) pins.put(id);
+        }
+        if (pins.length() > 0) shared.set(activity, "pins", pins);
+    }
+
+    /** The TV or Home Assistant changed which TV apps are hidden: hide the same tiles here. */
+    private void applyTvHidden() {
+        JSONArray wanted = array(shared.values().opt("hidden_apps"));
+        java.util.Set<String> want = new java.util.HashSet<>();
+        for (int i = 0; i < wanted.length(); i++) {
+            String pkg = tvTilePackage(wanted.optString(i));
+            if (pkg != null) want.add(pkg);
+        }
+        java.util.Set<String> removed = LibraryApps.loadRemoved(activity);
+        boolean changed = false;
+        LibraryApps.applyingShared = true;
+        try {
+            for (String pkg : want) if (!removed.contains(pkg)) changed |= LibraryApps.save(activity, pkg, false);
+            for (String pkg : removed) if (pkg.startsWith(REMOTE) && tvAppId(pkg) != null && !want.contains(pkg))
+                changed |= LibraryApps.save(activity, pkg, true);
+        } finally { LibraryApps.applyingShared = false; }
+        if (changed) tilesChanged.run();
+    }
+
     private JSONObject sharedSettings() {
-        JSONObject shared = config.optJSONObject("settings");
-        return shared == null ? json() : shared;
+        JSONObject room = config.optJSONObject("settings");
+        JSONObject merged = room == null ? json() : parse(room.toString());
+        JSONObject own = shared.values();
+        for (java.util.Iterator<String> it = own.keys(); it.hasNext(); ) { String key = it.next(); put(merged, key, own.opt(key)); }
+        return merged;
+    }
+
+    /** Sends Home Assistant what changed here or on the TV while it could not hear about it. */
+    private void flushShared() {
+        if (!paired() || !socket.isReady()) return;
+        JSONObject patch = shared.pendingPatch();
+        if (patch.length() == 0) return;
+        List<String> keys = new ArrayList<>();
+        for (java.util.Iterator<String> it = patch.keys(); it.hasNext(); ) keys.add(it.next());
+        String tv = preferences.optString("tv");
+        socket.request("luma_home/config/set", json("tv_id", tv, "settings", patch), result -> {
+            if (result == null) return;
+            shared.stored(keys);
+            receiveConfig(tv, result);
+        });
     }
 
     private String sensor(String kind) {
-        return paired() ? sharedSettings().optString(kind) : preferences.optString("sensor_" + kind);
+        return sharedSettings().optString(kind);
     }
 
     private boolean paired() {
@@ -334,7 +419,7 @@ final class LumaHome {
                 shown = true;
             }
         }
-        readings.setVisibility(shown ? View.VISIBLE : View.GONE);
+        readings.setVisibility(shown && sharedSettings().optBoolean("climate", true) ? View.VISIBLE : View.GONE);
     }
 
     private static String reading(JSONArray states, String entity, int decimals) {
@@ -507,27 +592,99 @@ final class LumaHome {
 
     private static String onOff(boolean on) { return on ? "On" : "Off"; }
 
+    /** Same sections, names and order as Settings in Luma Home on the TV. */
     void showSettings() {
         LumaLink link = LumaLink.get(activity);
+        JSONObject room = sharedSettings();
         List<Row> rows = new ArrayList<>();
         int toDo = 0;
         for (SetupStep step : setupSteps()) if (step.needed && !step.done) toDo++;
         rows.add(new Row(R.drawable.ic_lumax_setup, "Setup", toDo == 0 ? "All done" : toDo + " to do", this::showSetup));
+        int hidden = LibraryApps.loadRemoved(activity).size();
+        rows.add(new Row(R.drawable.ic_lumax_grid, "Apps", hidden == 0 ? null : hidden + " hidden", this::showApps));
+        int controls = controlIds().length();
+        rows.add(new Row(R.drawable.ic_lumax_light, "Room controls", preferences.optString("url").isEmpty() ? "Needs Home Assistant"
+                : controls == 0 ? "None" : controls + (controls == 1 ? " control" : " controls"), this::showRoomSettings));
+        rows.add(new Row(R.drawable.ic_lumax_image, "Appearance", room.optString("background").trim().isEmpty()
+                ? room.optString("theme", "Twilight") : "Own picture", this::showAppearance));
+        rows.add(new Row(R.drawable.ic_lumax_mic, "Remote and assistant",
+                "tap".equals(room.optString("voice_mode")) ? "Tap to speak" : "Hold to speak", this::showRemoteSettings));
         rows.add(new Row(R.drawable.ic_lumax_screen, "LG TV", lgStatus(link), this::showLgSettings));
         rows.add(new Row(R.drawable.ic_lumax_house, "Home Assistant", socket.isReady() ? (paired() ? config.optString("name", "Connected") : "Connected")
                 : preferences.optString("url").isEmpty() ? "Not set up" : "Offline", this::showHomeAssistantSettings));
         SoundbarDirect bar = SoundbarDirect.get(activity);
         rows.add(new Row(R.drawable.ic_lumax_soundbar, "Soundbar", bar.configured() ? bar.name() : "Not set up", this::showSoundbarSettings));
-        rows.add(new Row(R.drawable.ic_lumax_remote, "Remote and assistant", null, this::showRemoteSettings));
-        rows.add(new Row(R.drawable.ic_lumax_hidden, activity.getString(R.string.lumax_hidden_apps), null, this::showHiddenApps));
-        rows.add(new Row(R.drawable.ic_lumax_grid, "Default home app", null, () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
+        boolean updates = update.available() != null || (link.linked() && !link.tvAppVersion().isEmpty() && tvUpdate() != null);
+        rows.add(new Row(R.drawable.ic_lumax_gear, "System", updates ? "Update available" : null, this::showSystem));
+        showRows("Settings", rows, null);
+    }
+
+    private void showApps() {
+        List<Row> rows = new ArrayList<>();
+        int hidden = LibraryApps.loadRemoved(activity).size();
+        rows.add(new Row(0, activity.getString(R.string.lumax_hidden_apps), hidden == 0 ? "None" : String.valueOf(hidden), this::showHiddenApps));
+        rows.add(new Row(0, activity.getString(R.string.reorder), null, activity::startReorder));
+        showRows("Apps", rows, this::showSettings);
+    }
+
+    private void showRoomSettings() {
+        JSONObject room = sharedSettings();
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(0, "Room name", room.optString("room", "Home"), () -> edit("Room name", room.optString("room", "Home"), false, value -> {
+            if (!value.trim().isEmpty()) saveLgSetting("room", value.trim(), this::showRoomSettings);
+        })));
+        for (int i = 0; i < SENSOR_KEYS.length; i++) {
+            int index = i;
+            String entity = room.optString(SENSOR_KEYS[i]);
+            rows.add(new Row(0, SENSOR_NAMES[i], entity.isEmpty() ? "None" : entity.replaceFirst("^sensor\\.", ""), () -> chooseSensor(index)));
+        }
+        int controls = controlIds().length();
+        rows.add(new Row(0, "Controls", controls == 0 ? "None" : String.valueOf(controls), this::configureControls));
+        showRows("Room controls", rows, this::showSettings);
+    }
+
+    private void showAppearance() {
+        JSONObject room = sharedSettings();
+        int idle = room.optInt("idle", 0);
+        boolean climate = room.optBoolean("climate", true);
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(0, "Backdrop", room.optString("theme", "Twilight"), () -> showSidePanel(LumaPanel.dialog(activity)
+                .setTitle("Backdrop").setItems(LumaBackdrop.THEMES, (d, which) -> saveLgSetting("theme", LumaBackdrop.THEMES[which], this::showAppearance))
+                .setNegativeButton("Back", (d, b) -> showAppearance()))));
+        rows.add(new Row(0, "Picture URL", room.optString("background").isEmpty() ? "None" : "Set", () ->
+                edit("Picture URL", room.optString("background"), false, value -> saveLgSetting("background", value.trim(), this::showAppearance))));
+        rows.add(new Row(0, "Idle clock", idle == 0 ? "Off" : idle + " min", () -> {
+            int[] delays = {0, 1, 2, 5, 10, 15, 30};
+            String[] labels = {"Off", "1 minute", "2 minutes", "5 minutes", "10 minutes", "15 minutes", "30 minutes"};
+            showSidePanel(LumaPanel.dialog(activity).setTitle("Idle clock")
+                    .setItems(labels, (d, which) -> saveLgSetting("idle", delays[which], this::showAppearance))
+                    .setNegativeButton("Back", (d, b) -> showAppearance()));
+        }));
+        rows.add(new Row(0, "Room widgets", climate ? "Shown" : "Hidden", () -> saveLgSetting("climate", !climate, this::showAppearance)));
+        showRows("Appearance", rows, this::showSettings);
+    }
+
+    private void showSystem() {
+        LumaLink link = LumaLink.get(activity);
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row(0, "Default home app", null, () -> openAndroidDefaults(Settings.ACTION_HOME_SETTINGS)));
         LumaUpdate.Release pending = update.available();
-        rows.add(new Row(R.drawable.ic_lumax_update, "Software update", pending == null ? "Check now" : "Install " + pending.version, this::softwareUpdate));
+        rows.add(new Row(0, "Software update", pending == null ? "Check now" : "Install " + pending.version, this::softwareUpdate));
         if (link.linked() && !link.tvAppVersion().isEmpty()) {
             String tv = tvUpdate();
-            rows.add(new Row(R.drawable.ic_lumax_update, "TV app", tv == null ? "Up to date" : "Luma Home " + tv + " available", this::tvAppUpdate));
+            rows.add(new Row(0, "TV app", tv == null ? "Up to date" : "Luma Home " + tv + " available", this::tvAppUpdate));
         }
-        showRows("Settings", rows, null);
+        showRows("System", rows, this::showSettings);
+    }
+
+    /** Settings shown alike on the TV and here, and the shared look applied to this home screen. */
+    private LumaBackdrop backdrop;
+
+    void applyAppearance() {
+        JSONObject room = sharedSettings();
+        if (backdrop == null) backdrop = new LumaBackdrop(activity, activity.findViewById(R.id.root));
+        backdrop.apply(room.optString("theme", "Twilight"), room.optString("background"), preferences.optString("url"));
+        if (room.has("idle")) activity.setIdleClockMinutes(room.optInt("idle"));
     }
 
     private static final class SetupStep {
@@ -605,33 +762,25 @@ final class LumaHome {
         LumaLink link = LumaLink.get(activity);
         boolean linked = directLinked();
         boolean lgNavigation = cache.getBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, false);
+        JSONObject room = sharedSettings();
         List<Row> rows = new ArrayList<>();
-        if (!linked) {
-            rows.add(new Row("Link with the LG TV", this::linkTv));
-        } else {
-            rows.add(new Row("Linked with " + link.tvName() + " on HDMI " + link.input()
-                    + (link.tvHasLuma() ? "" : " · Luma Home not found on the TV"), this::explainLink));
-            boolean tapOpensHome = link.homeSwap();
-            rows.add(new Row(tapOpensHome ? "Tap Home: launcher · Hold Home: Room controls" : "Tap Home: Room controls · Hold Home: launcher", () -> {
-                link.setHomeSwap(!tapOpensHome, false);
-                showLgSettings();
-            }));
-        }
-        if (!linked && tvSettingsAvailable() && sharedSettings().optBoolean("lumax_enabled")) {
-            boolean tapOpensHome = sharedSettings().optBoolean("home_swap", true);
-            rows.add(new Row(tapOpensHome ? "Tap Home: launcher · Hold Home: Room controls" : "Tap Home: Room controls · Hold Home: launcher",
-                    () -> saveLgSetting("home_swap", !tapOpensHome, this::showLgSettings)));
-        }
+        if (!linked) rows.add(new Row("Link with the LG TV", this::linkTv));
+        else rows.add(new Row(0, link.tvName(), "HDMI " + link.input() + (link.tvHasLuma() ? "" : " · No Luma Home"), this::explainLink));
         if (linked || tvSettingsAvailable()) {
-            rows.add(new Row("Google remote in LG apps and inputs · " + onOff(lgNavigation), () -> {
+            rows.add(new Row(0, "Google remote in LG apps", onOff(lgNavigation), () -> {
                 cache.edit().putBoolean(LumaRemoteOverlay.LG_REMOTE_NAVIGATION, !lgNavigation).apply();
                 showLgSettings();
             }));
-        }
-        if (tvSettingsAvailable() && !linked) {
-            rows.add(new Row("LG Input button · " + (sharedSettings().optBoolean("input_button_cycle") ? "Switch HDMI 1 / HDMI 2" : "LG input picker"),
-                    () -> saveLgSetting("input_button_cycle", !sharedSettings().optBoolean("input_button_cycle"), this::showLgSettings)));
-            rows.add(new Row("LG idle and no signal", this::showLgIdleSettings));
+            boolean hook = room.optBoolean("home_button");
+            rows.add(new Row(0, "LG Home button shortcut", onOff(hook), () -> saveLgSetting("home_button", !hook, this::showLgSettings)));
+            boolean cycle = room.optBoolean("input_button_cycle");
+            rows.add(new Row(0, "LG Input button", cycle ? "Switch HDMI 1 / 2" : "LG input picker", () -> saveLgSetting("input_button_cycle", !cycle, this::showLgSettings)));
+            boolean mic = room.optBoolean("microphone");
+            rows.add(new Row(0, "LG remote microphone", onOff(mic), () -> saveLgSetting("microphone", !mic, this::showLgSettings)));
+            boolean noSignal = room.optBoolean("no_signal");
+            rows.add(new Row(0, "Home when HDMI has no signal", onOff(noSignal), () -> saveLgSetting("no_signal", !noSignal, this::showLgSettings)));
+            boolean screensaver = room.optBoolean("screensaver");
+            rows.add(new Row(0, "Clock as LG screensaver", onOff(screensaver), () -> saveLgSetting("screensaver", !screensaver, this::showLgSettings)));
         }
         if (linked) {
             rows.add(new Row("Link again (after moving HDMI port)", this::linkTv));
@@ -692,7 +841,6 @@ final class LumaHome {
     }
 
     private void showHomeAssistantSettings() {
-        boolean linkedToLg = paired() && !config.optBoolean("streamer_only");
         List<Row> rows = new ArrayList<>();
         rows.add(new Row("Find Home Assistant", this::findHomeAssistant));
         rows.add(new Row("Address · " + (preferences.optString("url").isEmpty() ? "Not set" : preferences.optString("url")), () -> {
@@ -711,17 +859,6 @@ final class LumaHome {
                         if (update("input", which + 1) && socket.isReady()) connect();
                         showHomeAssistantSettings();
                     }).show()));
-        }
-        rows.add(new Row("Temperature sensor", () -> chooseSensor(0)));
-        rows.add(new Row("Humidity sensor", () -> chooseSensor(1)));
-        rows.add(new Row("Carbon dioxide sensor", () -> chooseSensor(2)));
-        rows.add(new Row("Room controls", this::configureControls));
-        rows.add(new Row("Assist reply speaker · " + (sharedSettings().optString("voice_reply_speaker").isEmpty() ? "Device audio" : "External speaker"),
-                this::chooseReplySpeaker));
-        if (linkedToLg) {
-            rows.add(new Row("Use reply speaker · " + ("always".equals(sharedSettings().optString("voice_reply_output")) ? "Always" : "Only when TV is off"), () ->
-                    saveLgSetting("voice_reply_output", "always".equals(sharedSettings().optString("voice_reply_output")) ? "tv_off" : "always",
-                            this::showHomeAssistantSettings)));
         }
         if (!preferences.optString("token").isEmpty()) {
             rows.add(new Row("Disconnect Home Assistant", () -> {
@@ -859,7 +996,19 @@ final class LumaHome {
                 showRemoteSettings();
             }
         }));
-        rows.add(new Row("Default assistant and mic button", this::chooseAssistant));
+        JSONObject room = sharedSettings();
+        boolean tapOpensHome = LumaLink.get(activity).homeSwap();
+        rows.add(new Row(0, "Tap Home opens", tapOpensHome ? "Home" : "Room controls",
+                () -> { LumaLink.get(activity).setHomeSwap(!tapOpensHome); showRemoteSettings(); }));
+        boolean tap = "tap".equals(room.optString("voice_mode"));
+        rows.add(new Row(0, "Mic button", tap ? "Tap to speak" : "Hold to speak", () -> saveLgSetting("voice_mode", tap ? "hold" : "tap", this::showRemoteSettings)));
+        boolean spoken = room.optBoolean("voice_reply", true);
+        rows.add(new Row(0, "Spoken responses", onOff(spoken), () -> saveLgSetting("voice_reply", !spoken, this::showRemoteSettings)));
+        rows.add(new Row(0, "Assist reply speaker", room.optString("voice_reply_speaker").isEmpty() ? "Device audio" : "External speaker", this::chooseReplySpeaker));
+        boolean always = "always".equals(room.optString("voice_reply_output"));
+        rows.add(new Row(0, "Use reply speaker", always ? "Always" : "Only when TV is off",
+                () -> saveLgSetting("voice_reply_output", always ? "tv_off" : "always", this::showRemoteSettings)));
+        rows.add(new Row("Default assistant", this::chooseAssistant));
         String cec = cecAdvice();
         if (!cec.isEmpty()) rows.add(new Row("Streamer sleeps on other inputs · How to fix", () ->
                 LumaPanel.dialog(activity).setTitle("HDMI-CEC").setMessage(cec)
@@ -883,34 +1032,16 @@ final class LumaHome {
             }
             showSidePanel(LumaPanel.dialog(activity).setTitle("Assist reply speaker")
                     .setItems(names.toArray(new String[0]), (dialog, which) ->
-                            saveLgSetting("voice_reply_speaker", ids.get(which), this::showHomeAssistantSettings)));
+                            saveLgSetting("voice_reply_speaker", ids.get(which), this::showRemoteSettings)));
         });
     }
 
-    private void showLgIdleSettings() {
-        JSONObject shared = sharedSettings();
-        boolean noSignal = shared.optBoolean("no_signal");
-        boolean screensaver = shared.optBoolean("screensaver");
-        int idle = shared.optInt("idle");
-        String[] choices = {
-                "LG launcher idle clock · " + (idle == 0 ? "Off" : idle + " min"),
-                "Show LG home when HDMI has no signal · " + (noSignal ? "On" : "Off"),
-                "Replace the LG screensaver with the clock · " + (screensaver ? "On" : "Off"),
-        };
-        showSidePanel(LumaPanel.dialog(activity).setTitle("LG idle and no signal")
-                .setItems(choices, (dialog, row) -> {
-                    if (row == 0) {
-                        int[] delays = {0, 1, 2, 5, 10, 15, 30};
-                        String[] labels = {"Off", "1 minute", "2 minutes", "5 minutes", "10 minutes", "15 minutes", "30 minutes"};
-                        LumaPanel.dialog(activity).setTitle("LG launcher idle clock")
-                                .setItems(labels, (picker, delay) -> saveLgSetting("idle", delays[delay], this::showLgIdleSettings))
-                                .setNegativeButton("Back", (picker, button) -> showLgIdleSettings()).show();
-                    } else if (row == 1) saveLgSetting("no_signal", !noSignal, this::showLgIdleSettings);
-                    else saveLgSetting("screensaver", !screensaver, this::showLgIdleSettings);
-                }).setNegativeButton("Back", (dialog, button) -> showLgSettings()));
-    }
-
     private void saveLgSetting(String key, Object value, Runnable returnToSettings) {
+        if (SharedSettings.KEYS.contains(key)) {
+            shared.set(activity, key, value);
+            if (active) returnToSettings.run();
+            return;
+        }
         String tv = preferences.optString("tv");
         socket.request("luma_home/config/set", json("tv_id", tv, "settings", json(key, value)), result -> {
             if (result != null) receiveConfig(tv, result);
@@ -923,7 +1054,7 @@ final class LumaHome {
         List<String> packages = new ArrayList<>(LibraryApps.loadRemoved(activity));
         if (packages.isEmpty()) {
             message(activity.getString(R.string.lumax_no_hidden_apps));
-            showSettings();
+            showApps();
             return;
         }
         List<String> names = new ArrayList<>();
@@ -951,7 +1082,7 @@ final class LumaHome {
                     if (LibraryApps.restoreShortcut(activity, packages.get(selected))) tilesChanged.run();
                     else message(activity.getString(R.string.library_save_failed));
                     showHiddenApps();
-                }).setNegativeButton("Back", (dialog, selected) -> showSettings()));
+                }).setNegativeButton("Back", (dialog, selected) -> showApps()));
     }
 
     private void softwareUpdate() {
@@ -1034,6 +1165,7 @@ final class LumaHome {
             labels.add(device.optString("name", "Luma Home") + (device.optBoolean("streamer_only") ? " · Streamer" : " · LG TV"));
         }
         LumaPanel.dialog(activity).setTitle("Choose a Luma Home room").setItems(labels.toArray(new String[0]), (dialog, row) -> {
+            if (!ids.get(row).equals(preferences.optString("tv"))) shared.forgetPending();
             if (update("tv", ids.get(row))) {
                 buildTiles(true);
                 renderReadings(new JSONArray());
@@ -1058,19 +1190,12 @@ final class LumaHome {
             }
             LumaPanel.dialog(activity).setTitle(SENSOR_NAMES[index]).setItems(labels.toArray(new String[0]),
                     (dialog, row) -> {
-                        String key = SENSOR_KEYS[index];
-                        if (paired()) {
-                            socket.request("luma_home/config/set", json("tv_id", preferences.optString("tv"),
-                                    "settings", json(key, ids.get(row))), resultConfig -> {
-                                if (resultConfig == null) message("Could not save the sensor in Luma Home.");
-                                else refresh();
-                            });
-                        } else if (update("sensor_" + key, ids.get(row))) refresh();
+                        shared.set(activity, SENSOR_KEYS[index], ids.get(row));
                     }).show();
         });
     }
 
-    private JSONArray controlIds() { return paired() ? array(sharedSettings().opt("controls")) : array(preferences.opt("controls")); }
+    private JSONArray controlIds() { return array(sharedSettings().opt("controls")); }
 
     boolean hasControls() { return controlIds().length() > 0; }
 
@@ -1116,21 +1241,12 @@ final class LumaHome {
     }
 
     private void saveControls(JSONArray ids) {
-        if (!paired()) {
-            update("controls", ids);
-            return;
-        }
-        String tv = preferences.optString("tv");
-        socket.request("luma_home/config/set", json("tv_id", tv, "settings", json("controls", ids)), result -> {
-            if (result == null) message("Could not save the shared room controls.");
-            else receiveConfig(tv, result);
-        });
+        shared.set(activity, "controls", ids);
     }
 
     void showControls() {
         boolean linked = paired();
-        roomControls.show(linked ? preferences.optString("tv") : "", controlIds(),
-                linked ? sharedSettings() : preferences);
+        roomControls.show(linked ? preferences.optString("tv") : "", controlIds(), sharedSettings());
     }
 
     void edit(String title, String old, boolean password, Consumer<String> save) {
