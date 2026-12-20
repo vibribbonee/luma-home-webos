@@ -13,8 +13,8 @@ boot.catalog.push({id:mockApp,title:'Native test app',icon:'icon.png',visible:tr
  assert.equal(await page.locator('#climate .room-reading:visible').count(),3);
  assert.equal(await page.locator('#launcherDock .launcher-tile').count(),4);
  assert.equal(await page.locator('#classicDashboard').count(),0);
- assert.equal(await page.locator('#launcherDock .launcher-tile-name').count(),0);
- assert.equal(await page.locator('#launcherDrawer .launcher-tile-name').count(),await page.locator('#launcherDrawer .launcher-tile').count());
+ assert.equal(await page.locator('#launcher .launcher-tile-name').count(),await page.locator('#launcher .launcher-tile').count());
+ assert.deepEqual(await page.locator('#launcherDock [data-input] .source-number').allTextContents(),['1','2']);
  const artTile=page.locator('[data-appid="'+mockApp+'"]');
  await artTile.scrollIntoViewIfNeeded();
  await page.waitForFunction(id=>{const img=document.querySelector('[data-appid="'+id+'"] img');return img&&img.naturalWidth>0;},mockApp);

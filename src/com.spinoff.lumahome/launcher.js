@@ -3,7 +3,6 @@
 
     var launcher = document.getElementById('launcher');
     var tiles = document.getElementById('launcherTiles');
-    var title = document.getElementById('launcherTitle');
     var dock = document.getElementById('launcherDock');
     var drawer = document.getElementById('launcherDrawer');
     var ordered = [];
@@ -17,7 +16,7 @@
         return art;
     }
 
-    function tile(entry, onLaunch, showLabel) {
+    function tile(entry, onLaunch) {
         var button = document.createElement('button');
         button.className = 'launcher-tile';
         button.dataset.appid = entry.id;
@@ -26,14 +25,17 @@
         var card = document.createElement('span');
         card.className = 'launcher-card';
         card.appendChild(entry.input ? LumaIcons.icon('monitor') : appArtwork(entry.id));
-        button.appendChild(card);
-        if (showLabel) {
-            var label = document.createElement('span');
-            label.className = 'launcher-tile-name';
-            label.textContent = entry.title;
-            button.appendChild(label);
+        if (entry.input) {
+            var number = document.createElement('span');
+            number.className = 'source-number';
+            number.textContent = entry.input;
+            card.appendChild(number);
         }
-        button.onfocus = function () { title.textContent = entry.title; };
+        button.appendChild(card);
+        var label = document.createElement('span');
+        label.className = 'launcher-tile-name';
+        label.textContent = entry.title;
+        button.appendChild(label);
         button.onclick = function () { onLaunch(entry.id); };
         return button;
     }
@@ -51,12 +53,11 @@
         });
         dock.innerHTML = '';
         drawer.innerHTML = '';
-        docked.forEach(function (entry) { dock.appendChild(tile(entry, onLaunch, false)); });
+        docked.forEach(function (entry) { dock.appendChild(tile(entry, onLaunch)); });
         entries.filter(function (entry) { return docked.indexOf(entry) < 0; })
-            .forEach(function (entry) { drawer.appendChild(tile(entry, onLaunch, true)); });
+            .forEach(function (entry) { drawer.appendChild(tile(entry, onLaunch)); });
         ordered = Array.from(tiles.querySelectorAll('.launcher-tile'));
         drawer.hidden = !drawer.firstChild;
-        if (docked.length) title.textContent = docked[0].title;
         launcher.scrollTop = scroll;
         LumaNav.restore(tiles, bookmark);
     }
@@ -93,5 +94,5 @@
     // Keep the header in place when moving through the lower rows. Returning to
     // the dock restores the shelf and first row to their original position.
     dock.addEventListener('focusin', function () { launcher.scrollTop = 0; });
-    window.LumaLauncher = {render: render, focusDock: focusDock, handle: handle, setArtwork: setArtwork};
+    window.LumaLauncher = {render: render, focusDock: focusDock, handle: handle, setArtwork: setArtwork, artwork: appArtwork};
 })();

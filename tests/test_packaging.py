@@ -53,3 +53,13 @@ class PackagingTest(unittest.TestCase):
                     self.assertTrue(any(name.endswith('/index.html') for name in names))
                     self.assertFalse(any('private' in name or 'cache' in name or name.endswith('.bak') or 'outside-link' in name for name in names))
                     self.assertTrue(all(item.mtime == 1234 for item in archive.getmembers()))
+
+
+class VersionTest(unittest.TestCase):
+    def test_one_version_everywhere(self):
+        import re
+        root = Path(__file__).parents[1] / 'src'
+        main = json.loads((root / 'com.spinoff.lumahome/appinfo.json').read_text())['version']
+        self.assertEqual(json.loads((root / 'com.spinoff.lumahome.overlay/appinfo.json').read_text())['version'], main)
+        for script in ('com.spinoff.lumahome/app.js', 'com.spinoff.lumahome.overlay/quick.js'):
+            self.assertEqual(re.findall(r"\{version:'([^']*)'", (root / script).read_text()), [main], script)

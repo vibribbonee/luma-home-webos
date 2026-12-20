@@ -27,7 +27,7 @@ const root=path.resolve(__dirname,'..'),boot=JSON.parse(fs.readFileSync(root+'/h
   await page.goto('file://'+root+'/src/com.spinoff.lumahome/index.html');
   const app=page.locator('#launcher [data-appid="org.jellyfin.webos"]').first();
   await app.waitFor();await app.focus();
-  assert.equal(await page.locator('#launcherTitle').textContent(),'Jellyfin');
+  assert.equal(await app.locator('.launcher-tile-name').textContent(),'Jellyfin');
   await app.click();
   await page.waitForFunction(()=>window.localLaunches.includes('org.jellyfin.webos'),{},{timeout:5000});
   await page.evaluate(()=>document.dispatchEvent(new CustomEvent('webOSRelaunch',{detail:{luma:'input',input:'2',watch:true}})));

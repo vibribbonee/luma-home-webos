@@ -42,10 +42,8 @@
 .lumax-style #idleBtn,.lumax-style #classicDashboard,.lumax-style #classicApps,.lumax-style #home>footer{display:none}
 .lumax-style .hero{position:relative;z-index:1;pointer-events:none}
 #launcher{position:absolute;z-index:0;top:245px;right:110px;bottom:0;left:110px;overflow:hidden auto;
-    padding:292px 14px 54px;scrollbar-width:none}
+    padding:300px 14px 54px;scrollbar-width:none}
 #launcher::-webkit-scrollbar{display:none}
-#launcherTitle{font-size:82px;font-weight:300;letter-spacing:-3px;margin:0 0 30px 20px;line-height:1.05;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .launcher-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:38px;padding:17px}
 #launcherDock{border:1px solid #ffffff25;border-radius:48px;background:#17171b}
 #launcherDrawer{margin-top:30px}
@@ -61,10 +59,13 @@
     overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .launcher-tile:focus .launcher-card{border-color:#fff;box-shadow:0 0 0 3px #fff}
 .launcher-tile:focus .launcher-tile-name{font-weight:600}
-#roomPanel{position:absolute;z-index:4;right:0;top:0;bottom:0;width:630px;padding:48px 42px;
+.launcher-card .source-number{right:26px;bottom:18px;font-size:34px;font-weight:500;opacity:.85}
+#roomPanel{position:absolute;z-index:4;right:0;top:0;bottom:0;width:min(900px,92vw);padding:36px 34px;
     background:#1b1d24;border-left:1px solid #ffffff28;overflow:auto}
-.room-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:38px}
-.room-panel-header h2{font-size:38px;font-weight:400}
+/* Room controls and Settings share one side-panel look: width, colour, title and Done button. */
+.side-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+.side-header h1{font-size:46px;font-weight:400}
+.lumax-style .side-done{font-size:26px;padding:16px 34px;border-radius:36px;background:#1d1e22;border:1px solid #ffffff25}
 #roomPanel .controls{margin:0;width:100%}
 #roomPanel .control{padding-left:20px;padding-right:18px}
 .lumax-room-open #launcher,.lumax-room-open #home>header{pointer-events:none}
@@ -79,10 +80,13 @@
 .lumax-style #roomPanel button,.lumax-style .header-buttons button{width:auto;white-space:nowrap}
 .lumax-style .header-buttons{top:65px}
 .lumax-style .header-buttons button{height:82px;font-size:28px;font-weight:500;padding:0 31px}
-#launcherTitle{margin-bottom:71px;font-size:88px}
 .launcher-grid{grid-gap:59px;padding:27px 41px}
 #launcherDrawer{margin-top:57px}
-.lumax-style #settings{left:auto;right:0;width:min(900px,92vw);padding:36px 34px;box-shadow:none}
+.lumax-style #settings{left:auto;right:0;width:min(900px,92vw);padding:36px 34px;box-shadow:none;background:#1b1d24;border-left:1px solid #ffffff28}
+.lumax-style #settings .pin-row{background:#24262e}
+.pin-row .title{display:flex;align-items:center}.pin-row .title>.icon-wrap,.pin-row .title>.luma-icon{flex:0 0 auto;width:64px;height:40px;margin-right:18px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pin-row .title img{width:36px;height:36px;object-fit:contain}.pin-row .title .luma-icon{width:30px;height:30px}.pin-row .title .brand-mark{width:30px;height:30px}
+#settingsHint{margin:0 0 18px;font-size:21px}
 .lumax-style #settings nav{flex-wrap:wrap}
 .lumax-style #settings nav button{font-size:18px;padding:10px 13px;margin:4px 6px 4px 0}
 .lumax-style #settings .field{min-width:0}

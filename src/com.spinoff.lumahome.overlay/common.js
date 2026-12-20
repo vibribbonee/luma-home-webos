@@ -51,7 +51,7 @@
     }catch(_){self.status('Could not read a Home Assistant response.');}
    };
    ws.onerror=function(){};
-   ws.onclose=function(){clearTimeout(timeout);if(self.ws!==ws||epoch!==self.epoch)return;clearInterval(self.heartbeat);self.connecting=false;self.ready=false;cachedConnection=null;self.triggerSub=0;self.watchSig='';self.changed(self.states);self.events={};Object.keys(self.pending).forEach(function(id){var p=self.pending[id];clearTimeout(p.timer);p.reject(Error('Home Assistant disconnected.'));});self.pending={};if(!self.stopped){self.status('HA offline · reconnecting');self.retry=setTimeout(function(){self.connect();},self.delay);self.delay=Math.min(30000,self.delay*2);}};
+   ws.onclose=function(){clearTimeout(timeout);if(self.ws!==ws||epoch!==self.epoch)return;clearInterval(self.heartbeat);self.connecting=false;self.ready=false;cachedConnection=null;self.triggerSub=0;self.watchSig='';self.changed(self.states);self.events={};Object.keys(self.pending).forEach(function(id){var p=self.pending[id];clearTimeout(p.timer);p.reject(Error('Home Assistant disconnected.'));});self.pending={};if(!self.stopped){self.status('Home Assistant offline · reconnecting');self.retry=setTimeout(function(){self.connect();},self.delay);self.delay=Math.min(30000,self.delay*2);}};
   }).catch(function(){if(!self.stopped&&epoch===self.epoch){self.connecting=false;self.status('Looking for Home Assistant…');self.retry=setTimeout(function(){self.connect();},10000);}});
  };
  HA.prototype.call=function(command,listener){

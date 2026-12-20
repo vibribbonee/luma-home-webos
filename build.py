@@ -42,6 +42,16 @@ def build(app_id):
         output.extend(header);output.extend(body)
         if len(body)%2:output.extend(b'\n')
     out=ROOT/'dist'/f'{app_id}_{version}_all.ipk';out.parent.mkdir(exist_ok=True);out.write_bytes(output);print(out);return out
+def sync_version():
+    """The main appinfo.json holds the version; the overlay and both status functions follow it."""
+    import re
+    version=json.loads((ROOT/'src/com.spinoff.lumahome/appinfo.json').read_text())['version']
+    overlay=ROOT/'src/com.spinoff.lumahome.overlay/appinfo.json'
+    overlay.write_text(re.sub(r'"version": "[^"]*"',f'"version": "{version}"',overlay.read_text(),count=1))
+    for path in (ROOT/'src/com.spinoff.lumahome/app.js',ROOT/'src/com.spinoff.lumahome.overlay/quick.js'):
+        path.write_text(re.sub(r"\{version:'[^']*'",f"{{version:'{version}'",path.read_text(),count=1))
+    return version
+
 if __name__=='__main__':
     runtime=ROOT/'src/com.spinoff.lumahome/runtime';runtime.mkdir(exist_ok=True)
     for path in (ROOT/'tools').glob('*'):
@@ -59,4 +69,5 @@ if __name__=='__main__':
     for name in ('runtime.js','lights.js','lights.css','navigation.js','navigation.css'):
         shutil.copy2(ROOT/'src/com.spinoff.lumahome'/name,ROOT/'src/com.spinoff.lumahome.overlay'/name)
     (ROOT/'src/com.spinoff.lumahome.overlay/common.js').write_bytes((ROOT/'src/com.spinoff.lumahome/common.js').read_bytes())
+    sync_version()
     for app in ('com.spinoff.lumahome','com.spinoff.lumahome.overlay'):build(app)

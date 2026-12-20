@@ -168,7 +168,7 @@
  function entityOptions(filter){var ids=Object.keys(states).filter(function(id){return filter(id,states[id]);});ids.sort(function(a,b){return name(a).localeCompare(name(b));});return [{label:'None',value:''}].concat(ids.map(function(id){return {value:id,label:name(id)};}));}
  function textField(key,label){var input=node('input');input.dataset.setting=key;input.value=value(key,'');input.maxLength=key==='background'?2048:100;input.readOnly=true;input.onmousedown=function(){input.readOnly=false;input.dataset.edit='1';};input.onblur=function(){input.readOnly=true;delete input.dataset.edit;};input.onchange=function(){save(key,input.value).catch(err);};return row(label,input);}
  function renderSettings(){
-  var root=$('settingsContent'),bookmark=LumaNav.bookmark(root);root.innerHTML='';$('settingsError').textContent='';document.querySelectorAll('[data-tab]').forEach(function(b){b.classList.toggle('active',b.dataset.tab===settingsTab);});
+  var root=$('settingsContent'),bookmark=LumaNav.bookmark(root);root.innerHTML='';$('settingsNote').hidden=!ha.current;$('settingsError').textContent='';document.querySelectorAll('[data-tab]').forEach(function(b){b.classList.toggle('active',b.dataset.tab===settingsTab);});
   if(settingsTab==='pins'){
    var rows=node('div','rows');var chosen=pins();var candidates=catalog.filter(function(item){return !/^com\.webos\.app\.hdmi[12]$/.test(item.id);}).concat(['1','2'].map(function(input){return {id:'com.webos.app.hdmi'+input,title:value('hdmi'+input,'HDMI '+input),visible:true};}));var ordered=candidates.filter(function(a){return a.visible&&a.id!=='com.spinoff.lumahome'&&a.id!=='amazon.alexa.view'&&a.id!=='google.assistant.promo';}).sort(function(a,b){var aa=chosen.indexOf(a.id),bb=chosen.indexOf(b.id);return aa>=0&&bb>=0?aa-bb:aa>=0?-1:bb>=0?1:a.title.localeCompare(b.title);});
    ordered.forEach(function (a) {
@@ -176,8 +176,9 @@
     var pinned = chosen.indexOf(a.id) >= 0;
     var hidden = hiddenApps.indexOf(a.id) >= 0;
     var input = /^com\.webos\.app\.hdmi[12]$/.test(a.id);
-    var title = node(hidden ? 'span' : 'button', 'title', a.title);
-    if (!hidden) title.onclick = function () { launch(a.id).catch(err); };
+    var title = node('span', 'title');
+    title.appendChild(input ? LumaIcons.icon('monitor') : LumaLauncher.artwork(a.id));
+    title.appendChild(document.createTextNode(a.title));
     r.appendChild(title);
     if (!hidden && pinned) {
      var left = node('button');
@@ -207,6 +208,7 @@
     }
     rows.appendChild(r);
    });
+   if(!chosen.length)root.appendChild(node('p','','Nothing pinned yet: the dock shows the first four apps.')).id='settingsHint';
    root.appendChild(rows);
   }else if(settingsTab==='widgets'){
    root.appendChild(textField('room','Room name'));
@@ -329,5 +331,5 @@
  loadCatalog();loadSoundbar();
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.7.3',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.7.4',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

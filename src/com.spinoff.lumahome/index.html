@@ -11,14 +11,13 @@
   </div>
  </section>
  <div id="launcher">
-  <h1 id="launcherTitle"></h1>
   <div id="launcherTiles" data-nav-zone="launcher-apps">
    <div id="launcherDock" class="launcher-grid" aria-label="Dock"></div>
    <div id="launcherDrawer" class="launcher-grid" aria-label="All apps"></div>
   </div>
  </div>
  <aside id="roomPanel" aria-label="Room controls" hidden>
-  <div class="room-panel-header" data-nav-zone="room-header"><h2>Room controls</h2><button id="closeRoomPanel">Close</button></div>
+  <header class="side-header" data-nav-zone="room-header"><h1>Room controls</h1><button id="closeRoomPanel" class="side-done">Done</button></header>
   <div id="controls" class="controls" data-nav-zone="controls"></div>
   <p id="haStatus" role="status">Connecting…</p>
  </aside>
@@ -30,7 +29,7 @@
   </div>
  </section>
 </main>
-<section id="settings" class="panel" hidden><header><h1>Settings</h1><button data-nav-zone="settings-header" id="closeSettings">Done</button></header><p id="settingsNote">Changes here also appear in your Luma Home dashboard in Home Assistant.</p><nav data-nav-zone="tabs" data-nav-row><button data-tab="pins">Apps</button><button data-tab="widgets">Widgets & controls</button><button data-tab="appearance">Appearance</button><button data-tab="system">System & voice</button></nav><div data-nav-zone="settings-content" id="settingsContent"></div><div id="settingsError" role="status"></div></section>
+<section id="settings" class="panel" hidden><header class="side-header"><h1>Settings</h1><button data-nav-zone="settings-header" id="closeSettings" class="side-done">Done</button></header><p id="settingsNote" hidden>Changes here also show in Home Assistant.</p><nav data-nav-zone="tabs" data-nav-row><button data-tab="pins">Apps</button><button data-tab="widgets">Widgets & controls</button><button data-tab="appearance">Appearance</button><button data-tab="system">System & voice</button></nav><div data-nav-zone="settings-content" id="settingsContent"></div><div id="settingsError" role="status"></div></section>
 <section id="ambient" hidden><div class="ambient-inner"><div class="clock" id="ambientClock"></div><div id="ambientDate" class="date"></div><div id="ambientClimate"></div><button id="wakeBtn">Return home</button></div></section>
 <div id="toast" role="status" hidden></div>
 <script src="icons.js"></script><script src="bootstrap.js"></script><script src="common.js"></script><script src="runtime.js"></script><script src="lights.js"></script><script src="navigation.js"></script><script src="launcher.js"></script><script src="app.js"></script></body></html>
