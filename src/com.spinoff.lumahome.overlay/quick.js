@@ -42,7 +42,7 @@
   }).catch(function(){if(relay===current)relay=null;});
  }
  function launch(id){if(id==='com.webos.app.home'){Luma.exec('/var/lib/webosbrew/lumahome/home-hook.sh stock').then(close);return;}Luma.prepareInput(id).then(function(){return Luma.luna('luna://com.webos.applicationManager/launch',{id:id});}).then(function(){return Luma.restoreInputVideo(id);}).then(close).catch(function(e){root.querySelector('.quick-status').textContent=e.message;});}
- function stateText(state){state=String(state||'');return state?state.charAt(0).toUpperCase()+state.slice(1).replace(/_/g,' '):'';}
+ function stateText(state,id){if(/^(scene|script|button|input_button)\./.test(id||''))return '';state=String(state||'');return state?state.charAt(0).toUpperCase()+state.slice(1).replace(/_/g,' '):'';}
  function level(s){return Math.max(0,Math.min(100,Math.round((Number(s.attributes.brightness)||0)/2.55)));}
  var dimHold={},dimTimers={};
  function dimBy(id,delta){var s=ha&&ha.states[id];if(!ha||!ha.ready||!s||s.state==='unavailable'||s.state==='unknown')return;var held=dimHold[id]&&Date.now()<dimHold[id].until,current=held?dimHold[id].pct:(s.state==='on'?level(s):0),next=Math.max(0,Math.min(100,Math.round((current+delta)/10)*10));dimHold[id]={pct:next,until:Date.now()+2500};update();clearTimeout(dimTimers[id]);dimTimers[id]=setTimeout(function(){(next>0?ha.service('light','turn_on',id,{brightness_pct:next}):ha.service('light','turn_off',id)).catch(function(e){root.querySelector('.quick-status').textContent=e.message;});},250);}
@@ -107,7 +107,7 @@
   var ids=Luma.list(value('controls','[]')),container=root.querySelector('.quick-controls'),bookmark=LumaNav.bookmark(container);
   root.querySelector('.quick-empty').hidden=ids.length!==0||!shown;
   var signature=JSON.stringify([ids,ids.map(function(i){var q=ha.states[i];return !!(i.indexOf('light.')===0&&q&&(q.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';}));})]);if(container.dataset.ids!==signature){container.innerHTML='';container.dataset.ids=signature;ids.forEach(function(id){var b=el('div','quick-button');b.tabIndex=0;b.setAttribute('role','button');b.dataset.navCard='';b.appendChild(el('span','quick-name'));b.appendChild(el('span','quick-state'));b.onclick=function(e){if(e&&e.target.closest('input,label,.light-actions'))return;if(b.dataset.dim)selectLight(b,false);else toggleControl(b);};b.insertBefore(LumaIcons.icon(LumaIcons.control(id,ha.states[id])),b.firstChild);b.dataset.entity=id;var st=ha.states[id];if(id.indexOf('light.')===0&&st&&(st.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';})){b.dataset.dim='1';b.insertBefore(el('span','fill'),b.firstChild);b.addEventListener('wheel',function(e){e.preventDefault();dimBy(id,e.deltaY<0?10:-10);});}container.appendChild(b);});}
-  container.querySelectorAll('[data-entity]').forEach(function(b){var s=ha.states[b.dataset.entity];var held=dimHold[b.dataset.entity]&&Date.now()<dimHold[b.dataset.entity].until,pct=held?dimHold[b.dataset.entity].pct:(shown&&s&&s.state==='on'?level(s):0);if(b.dataset.dim){var fill=b.querySelector('.fill');fill.style.width=pct+'%';fill.style.opacity=pct>0?'1':'0';}b.querySelector('.quick-name').textContent=s&&s.attributes.friendly_name||b.dataset.entity;b.querySelector('.quick-state').textContent=shown&&s?(b.dataset.dim&&(s.state==='on'||(held&&pct>0))?pct+'%':stateText(s.state)):'Unavailable';b.setAttribute('aria-pressed',String(!!(shown&&s&&s.state==='on')));});
+  container.querySelectorAll('[data-entity]').forEach(function(b){var s=ha.states[b.dataset.entity];var held=dimHold[b.dataset.entity]&&Date.now()<dimHold[b.dataset.entity].until,pct=held?dimHold[b.dataset.entity].pct:(shown&&s&&s.state==='on'?level(s):0);if(b.dataset.dim){var fill=b.querySelector('.fill');fill.style.width=pct+'%';fill.style.opacity=pct>0?'1':'0';}b.querySelector('.quick-name').textContent=s&&s.attributes.friendly_name||b.dataset.entity;b.querySelector('.quick-state').textContent=shown&&s?(b.dataset.dim&&(s.state==='on'||(held&&pct>0))?pct+'%':stateText(s.state,b.dataset.entity)):'Unavailable';b.setAttribute('aria-pressed',String(!!(shown&&s&&s.state==='on')));});
   LumaLights.update(root,ha);LumaNav.restore(container,bookmark);
   root.querySelector('.quick-title').textContent=lightCard?(ha.states[lightCard.dataset.entity].attributes.friendly_name||lightCard.dataset.entity):value('room','Home');
   var climate=root.querySelector('.quick-climate'),readings=[];
@@ -177,7 +177,7 @@
   }else{update();if(!ha.ready)ha.connect();}
   root.querySelector('button').focus();
  };
- window.lumaOverlayStatus=function(){return {version:'0.7.9',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
+ window.lumaOverlayStatus=function(){return {version:'0.7.10',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
  // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
  // own control channel for what plain remote buttons cannot say (long-press OK, close).

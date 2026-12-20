@@ -207,9 +207,15 @@ final class LumaRoomControls {
                 int level = on && dimmable ? brightness(state) : 0;
                 return LumaPanel.RowView.of(converted, theme).set(
                         id.startsWith("light.") ? R.drawable.ic_lumax_light : R.drawable.ic_lumax_power,
-                        entityLabel(state), level > 0 ? level + "%" : stateText(display), on, dimmable ? level : -1);
+                        entityLabel(state), level > 0 ? level + "%" : stateText(id, display), on, dimmable ? level : -1);
             }
         };
+    }
+
+    /** Scenes and scripts show nothing: their state is when they last ran. */
+    static String stateText(String id, String state) {
+        if (id != null && id.matches("(scene|script|button|input_button)\\..*")) return "";
+        return stateText(state);
     }
 
     static String stateText(String state) {

@@ -94,10 +94,11 @@
  function hide(repairVideo){if(overlayOpen())return Promise.resolve();if(repairVideo===false){nativeHide();return Promise.resolve();}return exec("nohup /usr/bin/python /var/lib/webosbrew/lumahome/input-handoff.py --current >/dev/null 2>&1 </dev/null &").catch(function(){}).then(function(){if(!overlayOpen())nativeHide();});}
  var HEIGHT={Small:138,Compact:70,Standard:106,Large:132},BUDGET=488,MAXTILES=12;
  function sizeFor(id,fallback,map){var s=map&&map[id];return HEIGHT[s]?s:(HEIGHT[fallback]?fallback:'Standard');}
- function layout(ids,fallback,map,columns){columns=Number(columns)===2?2:3;var y=0,rowH=0,col=0,out=[];
-  ids.forEach(function(id){var size=sizeFor(id,fallback,map),small=size==='Small',span=small?6/columns:6,h=HEIGHT[size];if(col+span>6){y+=rowH+14;col=0;rowH=0;}if(out.length>=MAXTILES||y+h>BUDGET)return;out.push({id:id,size:size,x:col/6,y:y,width:span/6,height:h});col+=span;rowH=Math.max(rowH,h);if(col===6){y+=rowH+14;col=0;rowH=0;}});return out;
+ // The room panel scrolls, so it passes budget Infinity: every chosen control shows.
+ function layout(ids,fallback,map,columns,budget){columns=Number(columns)===2?2:3;budget=budget||BUDGET;var most=budget===Infinity?Infinity:MAXTILES,y=0,rowH=0,col=0,out=[];
+  ids.forEach(function(id){var size=sizeFor(id,fallback,map),small=size==='Small',span=small?6/columns:6,h=HEIGHT[size];if(col+span>6){y+=rowH+14;col=0;rowH=0;}if(out.length>=most||y+h>budget)return;out.push({id:id,size:size,x:col/6,y:y,width:span/6,height:h});col+=span;rowH=Math.max(rowH,h);if(col===6){y+=rowH+14;col=0;rowH=0;}});return out;
  }
- function fit(ids,fallback,map,columns){return layout(ids,fallback,map,columns).map(function(x){return x.id;});}
+ function fit(ids,fallback,map,columns,budget){return layout(ids,fallback,map,columns,budget).map(function(x){return x.id;});}
  function parseMap(v){try{var o=JSON.parse(v);return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(_){return {};}}
  function formatText(root,value){root.textContent='';var text=String(value||''),pattern=/\*\*([^*]+)\*\*/g,last=0,m;while((m=pattern.exec(text))){root.appendChild(document.createTextNode(text.slice(last,m.index)));var strong=document.createElement('strong');strong.textContent=m[1];root.appendChild(strong);last=m.index+m[0].length;}root.appendChild(document.createTextNode(text.slice(last)));}
  global.Luma={connectionAddress:connectionAddress,formatText:formatText,prepareInput:prepareInput,restoreInputVideo:restoreInputVideo,layout:layout,sizeFor:sizeFor,fit:fit,parseMap:parseMap,luna:luna,exec:exec,HA:HA,list:list,saveList:saveList,hide:hide};
