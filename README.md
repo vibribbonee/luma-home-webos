@@ -52,8 +52,4 @@ Install the APK from the newest [LumaX release](https://github.com/vibribbonee/l
 
 Tested on LG UP78 (43UP78006LB), webOS 6.3.2-425.
 
-## Contributing
-
-Pull requests are welcome. See [Contributing](CONTRIBUTING.md).
-
-[MIT license](LICENSE). OpenAI Codex assisted with development, testing, and documentation.
+[MIT license](LICENSE)
