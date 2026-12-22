@@ -27,7 +27,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN isključen</string>
     <string name="home_settings">Podrazumevani početni ekran</string>
-    <string name="home_settings_help">Izaberite originalni početni ekran da LumaX više ne bude podrazumevan ili izaberite LumaX da se vratite. Originalni pokretač mora biti omogućen, a TV mora podržavati izbor početnog ekrana. Ako je isključen, prvo koristite skriptu za vraćanje.</string>
+    <string name="home_settings_help">Izaberi prvobitni početni ekran da prestaneš da koristiš LumaX, ili LumaX za povratak.</string>
     <string name="input_key_service_description">Otvara izbor ulaza kada se na daljinskom pritisne dugme Input.</string>
     <string name="home_key_name">Dugme Home</string>
     <string name="home_key_description">Dugme Home na daljinskom otvara ovaj početni ekran.</string>
@@ -40,9 +40,9 @@
     <string name="advanced_effects_state">Napredni efekti: %1$s</string>
     <string name="open_on_start_label">Otvori pri pokretanju</string>
     <string name="open_on_start_state">Otvori pri pokretanju: %1$s</string>
-    <string name="advanced_effects_warning">Podiže pločice, uvećava ikone i ublažava prelaze boja. Može povećati potrošnju memorije, zavisno od TV-a.</string>
+    <string name="advanced_effects_warning">Podignute pločice, uvećanje ikona i prelivi boja. Koristi više memorije.</string>
     <string name="follow_theme">Prati temu (resetuj izbore)</string>
-    <string name="follow_theme_hint">Koristi raspored i animacije tekuće teme ili ugrađene vrednosti. Primena ili resetovanje teme briše i izbore na TV-u.</string>
+    <string name="follow_theme_hint">Koristi raspored i pokrete teme. Nova tema poništava tvoje izbore ovde.</string>
     <string name="tv_settings">Sistemska podešavanja TV-a</string>
     <string name="on">Uklj.</string>
     <string name="off">Isklj.</string>

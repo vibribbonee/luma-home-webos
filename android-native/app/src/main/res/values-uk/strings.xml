@@ -45,7 +45,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN вимкнено</string>
     <string name="home_settings">Головний екран за замовчуванням</string>
-    <string name="home_settings_help">Виберіть оригінальний головний екран, щоб більше не використовувати LumaX як головний екран, або LumaX, щоб повернутися. Оригінальний головний екран має бути увімкнений, а телевізор має показувати вибір головного екрана; якщо його було вимкнено, спершу скористайтеся скриптом відновлення.</string>
+    <string name="home_settings_help">Виберіть початковий головний екран, щоб відмовитися від LumaX, або LumaX, щоб повернутися.</string>
     <string name="launcher_settings">Налаштування лаунчера</string>
     <string name="native_settings">Налаштування виробника</string>
     <string name="columns_label">Застосунків у рядку</string>
@@ -60,9 +60,9 @@
     <string name="advanced_effects_state">Розширені ефекти: %1$s</string>
     <string name="open_on_start_label">Відкривати під час запуску</string>
     <string name="open_on_start_state">Відкривати під час запуску: %1$s</string>
-    <string name="advanced_effects_warning">Додає ефект піднятої плитки, наближення значків і плавні переходи кольору. Може збільшити використання пам’яті; фактична різниця залежить від вашого телевізора.</string>
+    <string name="advanced_effects_warning">Підняті плитки, збільшення значків і переходи кольору. Потрібно більше пам’яті.</string>
     <string name="follow_theme">Скинути мої зміни (повернути налаштування теми)</string>
-    <string name="follow_theme_hint">Повертає кількість застосунків у рядку, рядки під доком, анімації, розширені ефекти та шпалери до значень із поточної теми. Установка нової теми також скидає ці налаштування.</string>
+    <string name="follow_theme_hint">Використовувати макет і рух теми. Нова тема скидає ваш вибір тут.</string>
     <string name="tv_settings">Системні налаштування ТБ</string>
     <string name="quick_picture">Зображення</string>
     <string name="quick_network">Мережа</string>
@@ -77,7 +77,7 @@
     <string name="card_prompt_title">Нова картка від %1$s</string>
     <string name="card_prompt_body">%1$s може показувати картку на головному екрані. Якщо залишити її прихованою, звичайна плитка застосунку не зміниться.</string>
     <string name="card_prompt_names">Картка має назву «%1$s». Застосунок — «%2$s».</string>
-    <string name="card_prompt_resigned">%1$s оновлено з іншим ключем підпису, тому ваш попередній вибір більше не діє. Виберіть ще раз, показувати чи приховувати картку.</string>
+    <string name="card_prompt_resigned">%1$s змінило ключ підпису. Вирішіть знову для його картки.</string>
     <string name="card_prompt_relabelled">Назву картки для %1$s змінено після вашого вибору. Виберіть ще раз.</string>
     <string name="card_prompt_hint">Це можна змінити пізніше: утримуйте OK на плитці «Налаштування», потім виберіть «Картки застосунків».</string>
     <string name="card_prompt_identity">%1$s, ключ %2$s</string>

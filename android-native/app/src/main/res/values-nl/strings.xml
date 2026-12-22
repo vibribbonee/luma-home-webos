@@ -27,7 +27,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN uit</string>
     <string name="home_settings">Standaard startscherm kiezen</string>
-    <string name="home_settings_help">Kies je oorspronkelijke startscherm om LumaX niet meer als Home te gebruiken, of LumaX om terug te schakelen. De oorspronkelijke launcher moet ingeschakeld zijn en je tv moet een keuzescherm voor het startscherm hebben; gebruik eerst het herstelscript als hij uitgeschakeld is.</string>
+    <string name="home_settings_help">Kies je oorspronkelijke startscherm om LumaX niet meer te gebruiken, of LumaX om terug te gaan.</string>
     <string name="launcher_settings">Launcher-instellingen</string>
     <string name="native_settings">Fabrikantinstellingen</string>
     <string name="columns_label">Apps per rij</string>
@@ -43,9 +43,9 @@
     <string name="advanced_effects_state">Geavanceerde effecten: %1$s</string>
     <string name="open_on_start_label">Openen bij opstarten</string>
     <string name="open_on_start_state">Openen bij opstarten: %1$s</string>
-    <string name="advanced_effects_warning">Voegt een zwevende tegel, icoonzoom en vloeiende kleurovergangen toe. Kan meer geheugen gebruiken; het werkelijke verschil hangt af van je tv.</string>
+    <string name="advanced_effects_warning">Zwevende tegels, icoonzoom en kleurovergangen. Gebruikt meer geheugen.</string>
     <string name="follow_theme">Thema volgen (keuzes op de tv wissen)</string>
-    <string name="follow_theme_hint">Gebruikt de indeling en beweging van het huidige thema of de ingebouwde instellingen. Een thema pushen of resetten wist ook je keuzes op de tv.</string>
+    <string name="follow_theme_hint">Gebruik de indeling en beweging van het thema. Een nieuw thema zet je keuzes hier terug.</string>
     <string name="tv_settings">Systeeminstellingen van de tv</string>
     <string name="quick_picture">Beeld</string>
     <string name="quick_network">Netwerk</string>
@@ -60,7 +60,7 @@
     <string name="card_prompt_title">Nieuwe kaart van %1$s</string>
     <string name="card_prompt_body">%1$s kan een kaart op je startscherm tonen. Als je hem verborgen houdt, blijft de gewone tegel van de app zoals hij is.</string>
     <string name="card_prompt_names">De kaart heet \'%1$s\'. De app heet \'%2$s\'.</string>
-    <string name="card_prompt_resigned">%1$s is bijgewerkt met een andere ondertekeningssleutel, dus je eerdere antwoord geldt niet meer. Kies opnieuw voor de kaart.</string>
+    <string name="card_prompt_resigned">%1$s heeft een andere ondertekeningssleutel. Kies opnieuw voor de kaart.</string>
     <string name="card_prompt_relabelled">%1$s heeft de naam van zijn kaart veranderd sinds je koos. Kies opnieuw.</string>
     <string name="card_prompt_hint">Je kunt dit later wijzigen: houd OK ingedrukt op Instellingen en kies Modulekaarten.</string>
     <string name="card_prompt_identity">%1$s, sleutel %2$s</string>

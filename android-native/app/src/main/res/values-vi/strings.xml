@@ -26,7 +26,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN tắt</string>
     <string name="home_settings">Chọn màn hình chính mặc định</string>
-    <string name="home_settings_help">Chọn màn hình chính gốc để thôi dùng LumaX, hoặc chọn LumaX để dùng lại. Launcher gốc phải đang bật và TV phải có mục chọn màn hình chính; nếu launcher gốc đã bị tắt, hãy chạy script khôi phục trước.</string>
+    <string name="home_settings_help">Chọn màn hình chính gốc để thôi dùng LumaX, hoặc LumaX để quay lại.</string>
     <string name="launcher_settings">Cài đặt launcher</string>
     <string name="native_settings">Cài đặt nhà sản xuất</string>
     <string name="columns_label">Số ứng dụng mỗi hàng</string>
@@ -36,9 +36,9 @@
     <string name="advanced_effects_state">Hiệu ứng nâng cao: %1$s</string>
     <string name="open_on_start_label">Mở khi khởi động</string>
     <string name="open_on_start_state">Mở khi khởi động: %1$s</string>
-    <string name="advanced_effects_warning">Thêm hiệu ứng ô nổi lên, phóng to biểu tượng và chuyển màu mượt. Có thể tốn thêm bộ nhớ; mức chênh lệch tùy từng TV.</string>
+    <string name="advanced_effects_warning">Ô nổi lên, phóng to biểu tượng và chuyển màu. Dùng nhiều bộ nhớ hơn.</string>
     <string name="follow_theme">Theo theme (xóa lựa chọn trên TV)</string>
-    <string name="follow_theme_hint">Dùng bố cục và hiệu ứng của theme hiện tại hoặc mặc định. Đẩy hoặc đặt lại theme cũng xóa các lựa chọn bạn đã chọn trên TV.</string>
+    <string name="follow_theme_hint">Dùng bố cục và chuyển động của chủ đề. Chủ đề mới sẽ đặt lại lựa chọn của bạn ở đây.</string>
     <string name="tv_settings">Cài đặt hệ thống TV</string>
     <string name="quick_picture">Hiển thị</string>
     <string name="quick_network">Mạng</string>
@@ -53,7 +53,7 @@
     <string name="card_prompt_title">Thẻ mới từ %1$s</string>
     <string name="card_prompt_body">%1$s có thể hiện một thẻ trên màn hình chính. Nếu vẫn ẩn, ô ứng dụng của nó giữ nguyên như cũ.</string>
     <string name="card_prompt_names">Thẻ tên là \'%1$s\'. Ứng dụng là \'%2$s\'.</string>
-    <string name="card_prompt_resigned">%1$s đã được cập nhật bằng một khóa ký khác, nên lựa chọn trước của bạn không còn áp dụng. Hãy chọn lại cho thẻ của nó.</string>
+    <string name="card_prompt_resigned">%1$s đã đổi khóa ký. Hãy chọn lại cho thẻ của ứng dụng.</string>
     <string name="card_prompt_relabelled">%1$s đã đổi tên thẻ từ lúc bạn chọn. Hãy chọn lại.</string>
     <string name="card_prompt_hint">Bạn có thể đổi sau: giữ OK trên Cài đặt, rồi chọn Thẻ mô-đun.</string>
     <string name="card_prompt_identity">%1$s, khóa %2$s</string>

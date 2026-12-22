@@ -27,7 +27,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN oʻchiq</string>
     <string name="home_settings">Asosiy bosh ekranni tanlash</string>
-    <string name="home_settings_help">LumaX oʻrniga eski bosh ekranga qaytish uchun uni tanlang, LumaX ga qaytish uchun esa LumaX ni. Eski launcher yoqilgan boʻlishi va televizorda bosh ekran tanlash oynasi boʻlishi kerak; agar u oʻchirilgan boʻlsa, avval tiklash skriptini ishga tushiring.</string>
+    <string name="home_settings_help">LumaX\'dan voz kechish uchun asl bosh ekraningizni, qaytish uchun LumaX\'ni tanlang.</string>
     <string name="launcher_settings">Launcher sozlamalari</string>
     <string name="native_settings">Ishlab chiqaruvchi sozlamalari</string>
     <string name="columns_label">Qatordagi ilovalar</string>
@@ -43,9 +43,9 @@
     <string name="advanced_effects_state">Qoʻshimcha effektlar: %1$s</string>
     <string name="open_on_start_label">Ishga tushganda ochish</string>
     <string name="open_on_start_state">Ishga tushganda ochish: %1$s</string>
-    <string name="advanced_effects_warning">Plitkani koʻtarish, belgini kattalashtirish va ranglarning silliq oʻtishini qoʻshadi. Xotira sarfi oshishi mumkin; farq televizoringizga bogʻliq.</string>
+    <string name="advanced_effects_warning">Ko‘tarilgan plitkalar, belgilarni kattalashtirish va rang o‘tishlari. Ko‘proq xotira oladi.</string>
     <string name="follow_theme">Mavzuga qaytish (TVdagi tanlovlarni bekor qilish)</string>
-    <string name="follow_theme_hint">Joriy mavzu yoki standart joylashuv va harakat sozlamalaridan foydalanadi. Mavzuni yuborish yoki qayta tiklash ham TVdagi tanlovlaringizni tozalaydi.</string>
+    <string name="follow_theme_hint">Mavzuning joylashuvi va harakatidan foydalaning. Yangi mavzu bu yerdagi tanlovlaringizni tiklaydi.</string>
     <string name="tv_settings">TV tizim sozlamalari</string>
     <string name="quick_picture">Ekran</string>
     <string name="quick_network">Tarmoq</string>
@@ -60,7 +60,7 @@
     <string name="card_prompt_title">%1$s dan yangi karta</string>
     <string name="card_prompt_body">%1$s bosh ekraningizda karta koʻrsatishi mumkin. Yashirin qoldirsangiz, ilovaning oddiy plitkasi oʻzgarmaydi.</string>
     <string name="card_prompt_names">Karta nomi: ‘%1$s’. Ilova: ‘%2$s’.</string>
-    <string name="card_prompt_resigned">%1$s boshqa imzo kaliti bilan yangilandi, shuning uchun oldingi javobingiz endi amal qilmaydi. Uning kartasi uchun qaytadan tanlang.</string>
+    <string name="card_prompt_resigned">%1$s imzo kalitini almashtirdi. Uning kartasi uchun qaytadan tanlang.</string>
     <string name="card_prompt_relabelled">%1$s siz tanlaganingizdan keyin kartasi nomini oʻzgartirdi. Qaytadan tanlang.</string>
     <string name="card_prompt_hint">Buni keyin oʻzgartirishingiz mumkin: Sozlamalar ustida OK ni bosib turing va Modul kartalarini tanlang.</string>
     <string name="card_prompt_identity">%1$s, kalit %2$s</string>

@@ -28,7 +28,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN বন্ধ</string>
     <string name="home_settings">ডিফল্ট হোম বেছে নিন</string>
-    <string name="home_settings_help">LumaX-কে আর হোম হিসেবে ব্যবহার না করতে আপনার আগের হোম বেছে নিন, আবার ফিরতে LumaX বেছে নিন। আগের লঞ্চারটি চালু থাকতে হবে এবং আপনার টিভিতে হোম বেছে নেওয়ার ব্যবস্থা থাকতে হবে; সেটি বন্ধ করা থাকলে আগে রিস্টোর স্ক্রিপ্ট চালান।</string>
+    <string name="home_settings_help">LumaX বন্ধ করতে আপনার আসল হোম বেছে নিন, বা ফিরতে LumaX।</string>
     <string name="launcher_settings">লঞ্চার সেটিংস</string>
     <string name="native_settings">নেটিভ সেটিংস</string>
     <string name="columns_label">প্রতি সারিতে অ্যাপ</string>
@@ -38,9 +38,9 @@
     <string name="advanced_effects_state">এডভান্স ইফেক্টস: %1$s</string>
     <string name="open_on_start_label">চালু হলে খুলুন</string>
     <string name="open_on_start_state">চালু হলে খুলুন: %1$s</string>
-    <string name="advanced_effects_warning">এতে টাইল একটু উপরে উঠে আসে, আইকন জুম হয় এবং কালার স্মুথভাবে বদলায়। মেমরি বেশি লাগতে পারে; কতটা পার্থক্য হবে তা আপনার টিভির উপর নির্ভর করে।</string>
+    <string name="advanced_effects_warning">উঁচু টাইল, আইকন জুম ও রঙের ফেড। বেশি মেমরি লাগে।</string>
     <string name="follow_theme">থিম অনুসরণ করুন (টিভিতে করা পছন্দ মুছে দিন)</string>
-    <string name="follow_theme_hint">বর্তমান থিম বা বিল্ট-ইন লেআউট ও মোশন সেটিংস ব্যবহার করে। থিম পাঠালে বা রিসেট করলেও টিভিতে করা আপনার পছন্দ মুছে যায়।</string>
+    <string name="follow_theme_hint">থিমের লেআউট ও মোশন ব্যবহার করুন। নতুন থিম এখানে আপনার পছন্দ রিসেট করে।</string>
     <string name="tv_settings">টিভির সিস্টেম সেটিংস</string>
     <string name="quick_picture">ডিসপ্লে</string>
     <string name="quick_network">নেটওয়ার্ক</string>
@@ -55,7 +55,7 @@
     <string name="card_prompt_title">%1$s থেকে নতুন কার্ড</string>
     <string name="card_prompt_body">%1$s আপনার হোম স্ক্রিনে একটি কার্ড দেখাতে পারে। লুকিয়ে রাখলে অ্যাপের সাধারণ টাইল যেমন আছে তেমনই থাকবে।</string>
     <string name="card_prompt_names">কার্ডটির নাম \'%1$s\'। অ্যাপটির নাম \'%2$s\'।</string>
-    <string name="card_prompt_resigned">%1$s অন্য একটি সাইনিং কি দিয়ে আপডেট হয়েছে, তাই আপনার আগের উত্তর আর প্রযোজ্য নয়। এর কার্ডের জন্য আবার বেছে নিন।</string>
+    <string name="card_prompt_resigned">%1$s তার সাইনিং কী বদলেছে। এর কার্ডের জন্য আবার বেছে নিন।</string>
     <string name="card_prompt_relabelled">আপনি বেছে নেওয়ার পর %1$s তার কার্ডের নাম বদলেছে। এর জন্য আবার বেছে নিন।</string>
     <string name="card_prompt_hint">পরে বদলাতে পারবেন: সেটিংসে OK চেপে ধরে রাখুন, তারপর মডিউল কার্ড বেছে নিন।</string>
     <string name="card_prompt_identity">%1$s, কি %2$s</string>

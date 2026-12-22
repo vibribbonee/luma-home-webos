@@ -25,7 +25,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN pois päältä</string>
     <string name="home_settings">Valitse oletuskotinäkymä</string>
-    <string name="home_settings_help">Valitse alkuperäinen kotinäkymä, jos haluat lopettaa LumaX:n käytön kotinäkymänä, tai LumaX palataksesi siihen. Alkuperäisen käynnistimen on oltava käytössä ja television on tarjottava kotinäkymän valinta. Jos käynnistin on poistettu käytöstä, aja ensin palautusskripti.</string>
+    <string name="home_settings_help">Valitse alkuperäinen aloitusnäyttö lopettaaksesi LumaX:n käytön, tai LumaX palataksesi.</string>
     <string name="launcher_settings">Käynnistimen asetukset</string>
     <string name="native_settings">Valmistajan asetukset</string>
     <string name="columns_label">Sovelluksia rivillä</string>
@@ -35,9 +35,9 @@
     <string name="advanced_effects_state">Lisätehosteet: %1$s</string>
     <string name="open_on_start_label">Avaa käynnistettäessä</string>
     <string name="open_on_start_state">Avaa käynnistettäessä: %1$s</string>
-    <string name="advanced_effects_warning">Lisää ruudun noston, kuvakkeen zoomauksen ja pehmeät värisiirtymät. Voi lisätä muistinkäyttöä; todellinen ero riippuu televisiosta.</string>
+    <string name="advanced_effects_warning">Nostetut ruudut, kuvakezoomaus ja värien häivytys. Vie enemmän muistia.</string>
     <string name="follow_theme">Noudata teemaa (nollaa televisiossa tehdyt valinnat)</string>
-    <string name="follow_theme_hint">Käyttää nykyisen teeman tai sisäänrakennettuja asettelu- ja liikeasetuksia. Teeman lähettäminen tai nollaaminen poistaa myös televisiossa tehdyt valinnat.</string>
+    <string name="follow_theme_hint">Käytä teeman asettelua ja liikettä. Uusi teema nollaa valintasi tässä.</string>
     <string name="tv_settings">Television järjestelmäasetukset</string>
     <string name="quick_picture">Näyttö</string>
     <string name="quick_network">Verkko</string>
@@ -52,7 +52,7 @@
     <string name="card_prompt_title">Uusi kortti sovellukselta %1$s</string>
     <string name="card_prompt_body">%1$s voi näyttää kortin kotinäkymässäsi. Jos pidät sen piilossa, sovelluksen tavallinen ruutu pysyy ennallaan.</string>
     <string name="card_prompt_names">Kortin nimi on ”%1$s”. Sovellus on ”%2$s”.</string>
-    <string name="card_prompt_resigned">%1$s on päivitetty eri allekirjoitusavaimella, joten aiempi vastauksesi ei ole enää voimassa. Päätä sen kortista uudelleen.</string>
+    <string name="card_prompt_resigned">%1$s vaihtoi allekirjoitusavaimensa. Päätä sen kortista uudelleen.</string>
     <string name="card_prompt_relabelled">%1$s on vaihtanut korttinsa nimen päätöksesi jälkeen. Päätä siitä uudelleen.</string>
     <string name="card_prompt_hint">Voit muuttaa tätä myöhemmin: pidä OK-painiketta pohjassa Asetukset-kohdassa ja valitse Moduulikortit.</string>
     <string name="card_prompt_identity">%1$s, avain %2$s</string>

@@ -28,7 +28,7 @@
     <string name="dream_name">Reló</string>
     <string name="vpn_off">VPN apagada</string>
     <string name="home_settings">Escoyer pantalla d\'aniciu predeterminá</string>
-    <string name="home_settings_help">Escueyi la to pantalla d\'aniciu orixinal pa dexar d\'usar LumaX como pantalla d\'aniciu, o LumaX pa volver a él. El llanzador orixinal tien que tar activáu y el televisor tien qu\'ufiertar un seleutor de pantalles d\'aniciu; si taba desactiváu, usa enantes el script de restauración.</string>
+    <string name="home_settings_help">Escueyi la to pantalla d\'aniciu orixinal pa dexar LumaX, o LumaX pa volver.</string>
     <string name="launcher_settings">Axustes del llanzador</string>
     <string name="native_settings">Axustes del fabricante</string>
     <string name="columns_label">Aplicaciones por filera</string>
@@ -44,9 +44,9 @@
     <string name="advanced_effects_state">Efeutos avanzaos: %1$s</string>
     <string name="open_on_start_label">Abrir al aniciar</string>
     <string name="open_on_start_state">Abrir al aniciar: %1$s</string>
-    <string name="advanced_effects_warning">Eleva les tarxetes, amplía los iconos y anidia les transiciones de color. Pue aumentar l\'usu de memoria; la diferencia real depende del to televisor.</string>
+    <string name="advanced_effects_warning">Mosaicos alzaos, zoom d\'iconos y fundíos de color. Usa más memoria.</string>
     <string name="follow_theme">Siguir el tema (reestablecer axustes)</string>
-    <string name="follow_theme_hint">Usa\'l diseñu y los efeutos del tema actual o los valores integraos. Aplicar o reestablecer un tema tamién desanicia estos axustes.</string>
+    <string name="follow_theme_hint">Usa la disposición y el movimientu del tema. Un tema nuevu reanicia equí les tos opciones.</string>
     <string name="tv_settings">Axustes del televisor</string>
     <string name="quick_picture">Imaxe</string>
     <string name="quick_network">Rede</string>
@@ -61,7 +61,7 @@
     <string name="card_prompt_title">Nueva tarxeta de %1$s</string>
     <string name="card_prompt_body">%1$s pue amosar una tarxeta na to pantalla d\'aniciu. Si la caltienes ancultada, l\'iconu normal de l\'aplicación queda como ta.</string>
     <string name="card_prompt_names">La tarxeta llámase «%1$s». L\'aplicación ye «%2$s».</string>
-    <string name="card_prompt_resigned">%1$s anovóse con otra clave de firma, poro la to rempuesta anterior yá nun val. Vuelve decidir sobre la so tarxeta.</string>
+    <string name="card_prompt_resigned">%1$s camudó la so clave de robla. Decidi otra vegada pa la so tarxeta.</string>
     <string name="card_prompt_relabelled">%1$s camudó\'l nome de la so tarxeta dende que decidisti. Vuelve decidir sobre ella.</string>
     <string name="card_prompt_hint">Pues camudalo dempués: caltén calcáu OK n\'Axustes y escueyi Tarxetes de módulos.</string>
     <string name="card_prompt_identity">%1$s, clave %2$s</string>

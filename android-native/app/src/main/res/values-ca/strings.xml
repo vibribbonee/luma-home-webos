@@ -32,9 +32,9 @@
     <string name="advanced_effects_state">Efectes avançats: %1$s</string>
     <string name="open_on_start_label">Obre en iniciar</string>
     <string name="open_on_start_state">Obre en iniciar: %1$s</string>
-    <string name="advanced_effects_warning">Eleva les targetes, amplia les icones i suavitza els canvis de color. Pot augmentar l’ús de memòria; depèn del televisor.</string>
+    <string name="advanced_effects_warning">Mosaics elevats, zoom d\'icones i fosos de color. Fa servir més memòria.</string>
     <string name="follow_theme">Segueix el tema (restableix els ajustos)</string>
-    <string name="follow_theme_hint">Utilitza la disposició i els efectes del tema actual o els valors integrats. Aplicar o restablir un tema també esborra aquests ajustos.</string>
+    <string name="follow_theme_hint">Fes servir la disposició i el moviment del tema. Un tema nou restableix aquí les teves opcions.</string>
     <string name="tv_settings">Configuració del televisor</string>
     <string name="on">Activat</string>
     <string name="off">Desactivat</string>
@@ -68,7 +68,7 @@
     <string name="greeting_with_name">%1$s, %2$s</string>
     <string name="vpn_off">VPN desactivada</string>
     <string name="home_settings">Tria la pantalla d\'inici</string>
-    <string name="home_settings_help">Tria la teva pantalla d\'inici original per deixar d\'utilitzar LumaX com a inici, o LumaX per tornar-hi. El llançador original ha d\'estar activat i el televisor ha de tenir un selector de pantalla d\'inici; si l\'havies desactivat, fes servir abans l\'script de restauració.</string>
+    <string name="home_settings_help">Tria la teva pantalla d\'inici original per deixar LumaX, o LumaX per tornar-hi.</string>
     <string name="rows_below_dock_label">Files sota el dock</string>
     <string name="wallpaper_label">Fons de pantalla</string>
     <string name="wallpaper_state">Fons de pantalla: %1$s</string>
@@ -85,7 +85,7 @@
     <string name="card_prompt_title">Targeta nova de %1$s</string>
     <string name="card_prompt_body">%1$s pot mostrar una targeta a la pantalla d\'inici. Si la mantens amagada, la icona habitual de l\'aplicació es queda com està.</string>
     <string name="card_prompt_names">La targeta es diu «%1$s». L\'aplicació és «%2$s».</string>
-    <string name="card_prompt_resigned">%1$s s\'ha actualitzat amb una clau de signatura diferent, així que la teva resposta anterior ja no val. Torna a decidir per a la seva targeta.</string>
+    <string name="card_prompt_resigned">%1$s ha canviat la clau de signatura. Torna a decidir per a la seva targeta.</string>
     <string name="card_prompt_relabelled">%1$s ha canviat el nom de la seva targeta des que vas decidir. Torna a decidir.</string>
     <string name="card_prompt_hint">Ho pots canviar més endavant: mantén premut OK a Configuració i tria Targetes de mòduls.</string>
     <string name="card_prompt_identity">%1$s, clau %2$s</string>

@@ -24,7 +24,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN vypnutá</string>
     <string name="home_settings">Výchozí domovská obrazovka</string>
-    <string name="home_settings_help">Vyberte původní domovskou obrazovku, pokud už nechcete LumaX používat jako domovskou, nebo LumaX, pokud se k ní chcete vrátit. Původní launcher musí být zapnutý a televize musí nabízet výběr domovské obrazovky. Pokud byl vypnutý, spusťte nejdřív skript pro obnovení.</string>
+    <string name="home_settings_help">Vyber původní domovskou obrazovku a přestaň používat LumaX, nebo LumaX pro návrat.</string>
     <string name="launcher_settings">Nastavení domovské obrazovky</string>
     <string name="native_settings">Nastavení výrobce</string>
     <string name="columns_label">Aplikací v řádku</string>
@@ -40,9 +40,9 @@
     <string name="advanced_effects_state">Pokročilé efekty: %1$s</string>
     <string name="open_on_start_label">Otevřít po spuštění</string>
     <string name="open_on_start_state">Otevřít po spuštění: %1$s</string>
-    <string name="advanced_effects_warning">Přidá zvednutou dlaždici, zvětšení ikon a plynulé přechody barev. Může zvýšit spotřebu paměti, skutečný rozdíl záleží na televizi.</string>
+    <string name="advanced_effects_warning">Zvednuté dlaždice, zvětšení ikon a prolínání barev. Spotřebuje víc paměti.</string>
     <string name="follow_theme">Podle motivu (zrušit volby na TV)</string>
-    <string name="follow_theme_hint">Použije aktuální motiv nebo vestavěné nastavení rozložení a animací. Nahrání nového motivu nebo jeho resetování také zruší volby provedené na televizi.</string>
+    <string name="follow_theme_hint">Použij rozvržení a pohyb motivu. Nový motiv zde obnoví tvé volby.</string>
     <string name="tv_settings">Systémová nastavení TV</string>
     <string name="on">Zapnuto</string>
     <string name="off">Vypnuto</string>
@@ -53,7 +53,7 @@
     <string name="card_prompt_title">Nová karta z aplikace %1$s</string>
     <string name="card_prompt_body">Aplikace %1$s může na domovské obrazovce zobrazit kartu. Když ji necháte skrytou, běžná dlaždice aplikace zůstane beze změny.</string>
     <string name="card_prompt_names">Karta se jmenuje „%1$s“. Aplikace se jmenuje „%2$s“.</string>
-    <string name="card_prompt_resigned">Aplikace %1$s byla aktualizována s jiným podpisovým klíčem, takže vaše dřívější volba už neplatí. Rozhodněte o její kartě znovu.</string>
+    <string name="card_prompt_resigned">%1$s změnila podpisový klíč. Rozhodni znovu o její kartě.</string>
     <string name="card_prompt_relabelled">Aplikace %1$s od vašeho rozhodnutí změnila název své karty. Rozhodněte o ní znovu.</string>
     <string name="card_prompt_hint">Později to můžete změnit: podržte OK na tlačítku Nastavení a vyberte Karty modulů.</string>
     <string name="card_prompt_identity">%1$s, klíč %2$s</string>

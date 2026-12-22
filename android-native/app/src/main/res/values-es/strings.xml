@@ -51,9 +51,9 @@
     <string name="advanced_effects_state">Efectos avanzados: %1$s</string>
     <string name="open_on_start_label">Abrir al iniciar</string>
     <string name="open_on_start_state">Abrir al iniciar: %1$s</string>
-    <string name="advanced_effects_warning">Eleva las tarjetas, amplía los iconos y suaviza los cambios de color. Puede aumentar el uso de memoria; depende del televisor.</string>
+    <string name="advanced_effects_warning">Mosaicos elevados, zoom de iconos y fundidos de color. Usa más memoria.</string>
     <string name="follow_theme">Seguir el tema (restablecer ajustes)</string>
-    <string name="follow_theme_hint">Usa el diseño y los efectos del tema actual o los valores integrados. Aplicar o restablecer un tema también borra estos ajustes.</string>
+    <string name="follow_theme_hint">Usa el diseño y el movimiento del tema. Un tema nuevo restablece aquí tus opciones.</string>
     <string name="tv_settings">Ajustes del televisor</string>
     <string name="on">Sí</string>
     <string name="off">No</string>
@@ -88,7 +88,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN apagada</string>
     <string name="home_settings">Elegir inicio predeterminado</string>
-    <string name="home_settings_help">Elige tu inicio original para dejar de usar LumaX como inicio, o LumaX para volver a él. El lanzador original tiene que estar activado y el televisor debe ofrecer un selector de inicio; si estaba desactivado, usa antes el script de restauración.</string>
+    <string name="home_settings_help">Elige tu pantalla de inicio original para dejar LumaX, o LumaX para volver.</string>
     <string name="rows_below_dock_label">Filas debajo del dock</string>
     <string name="wallpaper_label">Fondo</string>
     <string name="wallpaper_state">Fondo: %1$s</string>
@@ -105,7 +105,7 @@
     <string name="card_prompt_title">Nueva tarjeta de %1$s</string>
     <string name="card_prompt_body">%1$s puede mostrar una tarjeta en tu pantalla de inicio. Si la mantienes oculta, el icono normal de la aplicación queda como está.</string>
     <string name="card_prompt_names">La tarjeta se llama «%1$s». La aplicación es «%2$s».</string>
-    <string name="card_prompt_resigned">%1$s se actualizó con otra clave de firma, así que tu respuesta anterior ya no vale. Vuelve a decidir sobre su tarjeta.</string>
+    <string name="card_prompt_resigned">%1$s cambió su clave de firma. Vuelve a decidir para su tarjeta.</string>
     <string name="card_prompt_relabelled">%1$s cambió el nombre de su tarjeta desde que decidiste. Vuelve a decidir.</string>
     <string name="card_prompt_hint">Puedes cambiarlo luego: mantén OK sobre Ajustes y elige Tarjetas de módulos.</string>
     <string name="card_prompt_identity">%1$s, clave %2$s</string>

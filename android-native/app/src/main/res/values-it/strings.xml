@@ -45,7 +45,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN disattivata</string>
     <string name="home_settings">Scegli la home predefinita</string>
-    <string name="home_settings_help">Seleziona la home originale per smettere di usare LumaX come Home, oppure LumaX per tornare indietro. Il launcher originale deve essere attivo e la TV deve offrire la scelta della home; se era disattivato, usa prima lo script di ripristino.</string>
+    <string name="home_settings_help">Scegli la tua home originale per smettere di usare LumaX, o LumaX per tornare.</string>
     <string name="launcher_settings">Impostazioni del launcher</string>
     <string name="native_settings">Impostazioni del produttore</string>
     <string name="columns_label">App per riga</string>
@@ -61,9 +61,9 @@
     <string name="advanced_effects_state">Effetti avanzati: %1$s</string>
     <string name="open_on_start_label">Apri all\'avvio</string>
     <string name="open_on_start_state">Apri all\'avvio: %1$s</string>
-    <string name="advanced_effects_warning">Aggiunge riquadro sollevato, zoom dell\'icona e transizioni di colore fluide. Può aumentare l\'uso di memoria; la differenza dipende dalla TV.</string>
+    <string name="advanced_effects_warning">Riquadri sollevati, zoom delle icone e dissolvenze di colore. Usa più memoria.</string>
     <string name="follow_theme">Segui il tema (azzera le scelte fatte sulla TV)</string>
-    <string name="follow_theme_hint">Usa il tema corrente o le impostazioni predefinite di layout e animazioni. Applicare o reimpostare un tema cancella anche le scelte fatte sulla TV.</string>
+    <string name="follow_theme_hint">Usa layout e animazioni del tema. Un nuovo tema reimposta qui le tue scelte.</string>
     <string name="tv_settings">Impostazioni di sistema della TV</string>
     <string name="quick_picture">Schermo</string>
     <string name="quick_network">Rete</string>
@@ -78,7 +78,7 @@
     <string name="card_prompt_title">Nuova scheda da %1$s</string>
     <string name="card_prompt_body">%1$s può mostrare una scheda nella schermata Home. Se la lasci nascosta, il riquadro normale dell\'app resta com\'è.</string>
     <string name="card_prompt_names">La scheda si chiama \'%1$s\'. L\'app è \'%2$s\'.</string>
-    <string name="card_prompt_resigned">%1$s è stata aggiornata con una chiave di firma diversa, quindi la tua risposta precedente non vale più. Decidi di nuovo per la sua scheda.</string>
+    <string name="card_prompt_resigned">%1$s ha cambiato la chiave di firma. Decidi di nuovo per la sua scheda.</string>
     <string name="card_prompt_relabelled">%1$s ha cambiato il nome della sua scheda dopo la tua scelta. Decidi di nuovo.</string>
     <string name="card_prompt_hint">Puoi cambiare idea dopo: tieni premuto OK su Impostazioni, poi scegli Schede modulo.</string>
     <string name="card_prompt_identity">%1$s, chiave %2$s</string>

@@ -27,7 +27,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN er av</string>
     <string name="home_settings">Velg standard startskjerm</string>
-    <string name="home_settings_help">Velg den opprinnelige startskjermen for å slutte å bruke LumaX, eller velg LumaX for å bytte tilbake. Den opprinnelige startskjermen må være aktivert, og TV-en må støtte valg av startskjerm. Kjør tilbakeføringsskriptet først hvis den ble deaktivert.</string>
+    <string name="home_settings_help">Velg den opprinnelige startskjermen for å slutte med LumaX, eller LumaX for å bytte tilbake.</string>
     <string name="launcher_settings">Innstillinger for startskjermen</string>
     <string name="native_settings">Produsentinnstillinger</string>
     <string name="columns_label">Apper per rad</string>
@@ -43,9 +43,9 @@
     <string name="advanced_effects_state">Avanserte effekter: %1$s</string>
     <string name="open_on_start_label">Åpne ved oppstart</string>
     <string name="open_on_start_state">Åpne ved oppstart: %1$s</string>
-    <string name="advanced_effects_warning">Legger til løftede appfliser, ikonzoom og myke fargeoverganger. Kan øke minnebruken. Forskjellen avhenger av TV-en.</string>
+    <string name="advanced_effects_warning">Løftede fliser, ikonzoom og fargeoverganger. Bruker mer minne.</string>
     <string name="follow_theme">Følg temaet (tilbakestill lokale valg)</string>
-    <string name="follow_theme_hint">Bruker temaets eller de innebygde innstillingene for oppsett og bevegelse. Hvis du overfører eller tilbakestiller et tema, nullstilles også valgene du har gjort på TV-en.</string>
+    <string name="follow_theme_hint">Bruk temaets oppsett og bevegelse. Et nytt tema tilbakestiller valgene dine her.</string>
     <string name="tv_settings">TV-innstillinger</string>
     <string name="quick_picture">Bilde</string>
     <string name="quick_network">Nettverk</string>
@@ -60,7 +60,7 @@
     <string name="card_prompt_title">Nytt kort fra %1$s</string>
     <string name="card_prompt_body">%1$s kan vise et kort på startskjermen. Hvis du holder det skjult, vises appens vanlige flis som før.</string>
     <string name="card_prompt_names">Kortet heter «%1$s». Appen heter «%2$s».</string>
-    <string name="card_prompt_resigned">%1$s ble oppdatert med en annen signeringsnøkkel. Det tidligere svaret ditt gjelder derfor ikke lenger. Velg på nytt om kortet skal vises.</string>
+    <string name="card_prompt_resigned">%1$s har byttet signeringsnøkkel. Bestem på nytt for kortet.</string>
     <string name="card_prompt_relabelled">%1$s har endret navnet på kortet siden du valgte sist. Velg på nytt om kortet skal vises.</string>
     <string name="card_prompt_hint">Du kan endre dette senere: Hold inne OK på Innstillinger, og velg Modulkort.</string>
     <string name="card_prompt_identity">%1$s, nøkkel %2$s</string>
