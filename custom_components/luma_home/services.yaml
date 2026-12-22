@@ -8,13 +8,26 @@
         "selector": {
           "select": {
             "options": [
-              "home",
-              "quick",
-              "settings",
-              "idle"
+              {
+                "value": "home",
+                "label": "Home"
+              },
+              {
+                "value": "quick",
+                "label": "Quick panel"
+              },
+              {
+                "value": "settings",
+                "label": "Settings"
+              },
+              {
+                "value": "idle",
+                "label": "Ambient clock"
+              }
             ]
           }
-        }
+        },
+        "name": "Page"
       },
       "device_id": {
         "name": "TV",
@@ -28,7 +41,7 @@
   },
   "select_input": {
     "name": "Select input",
-    "description": "Preview or watch an HDMI input, releasing the existing video plane first.",
+    "description": "Show an HDMI input in the preview, or watch it full screen.",
     "fields": {
       "input": {
         "required": true,
@@ -45,13 +58,16 @@
               }
             ]
           }
-        }
+        },
+        "name": "Input"
       },
       "watch": {
         "default": true,
         "selector": {
           "boolean": {}
-        }
+        },
+        "name": "Full screen",
+        "description": "Off: only the preview tile."
       },
       "device_id": {
         "name": "TV",
@@ -65,7 +81,7 @@
   },
   "show_camera": {
     "name": "Show camera overlay",
-    "description": "Push a timed doorbell or camera overlay over the current input or app.",
+    "description": "Show a doorbell or camera over whatever is on, for a while.",
     "fields": {
       "camera": {
         "required": true,
@@ -73,7 +89,8 @@
           "entity": {
             "domain": "camera"
           }
-        }
+        },
+        "name": "Camera"
       },
       "seconds": {
         "default": 15,
@@ -83,20 +100,34 @@
             "max": 120,
             "unit_of_measurement": "s"
           }
-        }
+        },
+        "name": "How long"
       },
       "position": {
         "default": "top-right",
         "selector": {
           "select": {
             "options": [
-              "top-right",
-              "top-left",
-              "bottom-right",
-              "bottom-left"
+              {
+                "value": "top-right",
+                "label": "Top right"
+              },
+              {
+                "value": "top-left",
+                "label": "Top left"
+              },
+              {
+                "value": "bottom-right",
+                "label": "Bottom right"
+              },
+              {
+                "value": "bottom-left",
+                "label": "Bottom left"
+              }
             ]
           }
-        }
+        },
+        "name": "Corner"
       },
       "size": {
         "default": 25,
@@ -106,23 +137,33 @@
             "max": 45,
             "unit_of_measurement": "%"
           }
-        }
+        },
+        "name": "Size",
+        "description": "Share of the screen width."
       },
       "mode": {
         "default": "mjpeg",
         "selector": {
           "select": {
             "options": [
-              "mjpeg",
-              "snapshot"
+              {
+                "value": "mjpeg",
+                "label": "Live"
+              },
+              {
+                "value": "snapshot",
+                "label": "Snapshots"
+              }
             ]
           }
-        }
+        },
+        "name": "Picture"
       },
       "title": {
         "selector": {
           "text": {}
-        }
+        },
+        "name": "Title"
       },
       "device_id": {
         "name": "TV",
@@ -136,18 +177,20 @@
   },
   "notify": {
     "name": "Show notification",
-    "description": "Show a timed TV notification, for example when a print finishes.",
+    "description": "Show a message on the TV for a while, for example when a print finishes.",
     "fields": {
       "message": {
         "required": true,
         "selector": {
           "text": {}
-        }
+        },
+        "name": "Message"
       },
       "title": {
         "selector": {
           "text": {}
-        }
+        },
+        "name": "Title"
       },
       "seconds": {
         "default": 15,
@@ -157,12 +200,15 @@
             "max": 120,
             "unit_of_measurement": "s"
           }
-        }
+        },
+        "name": "How long"
       },
       "image": {
         "selector": {
           "text": {}
-        }
+        },
+        "name": "Picture",
+        "description": "An image URL or /local/ path. Optional."
       },
       "device_id": {
         "name": "TV",
@@ -185,7 +231,8 @@
           }
         }
       }
-    }
+    },
+    "description": "Close the camera or notification on the TV."
   },
   "launch_app": {
     "name": "Launch app",
@@ -194,7 +241,9 @@
         "required": true,
         "selector": {
           "text": {}
-        }
+        },
+        "name": "App",
+        "description": "Its app ID, for example netflix."
       },
       "device_id": {
         "name": "TV",
@@ -204,7 +253,8 @@
           }
         }
       }
-    }
+    },
+    "description": "Open an app on the TV."
   },
   "set_settings": {
     "name": "Update Luma settings",
@@ -213,7 +263,9 @@
         "required": true,
         "selector": {
           "object": {}
-        }
+        },
+        "name": "Settings",
+        "description": "Setting names and their new values."
       },
       "device_id": {
         "name": "TV",
@@ -223,6 +275,7 @@
           }
         }
       }
-    }
+    },
+    "description": "Change Luma settings from an automation."
   }
 }

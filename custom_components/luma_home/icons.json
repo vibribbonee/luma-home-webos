@@ -1,0 +1,25 @@
+{
+  "services": {
+    "open": {
+      "service": "mdi:television-guide"
+    },
+    "select_input": {
+      "service": "mdi:video-input-hdmi"
+    },
+    "show_camera": {
+      "service": "mdi:cctv"
+    },
+    "notify": {
+      "service": "mdi:message-badge-outline"
+    },
+    "dismiss": {
+      "service": "mdi:close-box-outline"
+    },
+    "launch_app": {
+      "service": "mdi:apps"
+    },
+    "set_settings": {
+      "service": "mdi:cog-outline"
+    }
+  }
+}
