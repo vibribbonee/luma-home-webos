@@ -6,7 +6,6 @@
     <string name="settings">সেটিংস</string>
     <string name="choose_input">ইনপুট</string>
     <string name="connected">কানেক্টেড</string>
-    <string name="standby">স্ট্যান্ডবাই</string>
     <string name="not_connected">কোনো ডিভাইস নেই</string>
     <string name="live_tv">লাইভ টিভি</string>
     <string name="no_inputs">কোনো ইনপুট পাওয়া যায়নি</string>

@@ -6,7 +6,6 @@
     <string name="settings">Ayarlar</string>
     <string name="choose_input">Girişler</string>
     <string name="connected">Bağlı</string>
-    <string name="standby">Bekleme</string>
     <string name="not_connected">Cihaz Yok</string>
     <string name="live_tv">Canlı TV</string>
     <string name="no_inputs">Giriş Bulunamadı</string>

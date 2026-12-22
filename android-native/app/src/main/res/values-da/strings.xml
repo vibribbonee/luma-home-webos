@@ -6,7 +6,6 @@
     <string name="settings">Indstillinger</string>
     <string name="choose_input">Indgange</string>
     <string name="connected">Tilsluttet</string>
-    <string name="standby">Standby</string>
     <string name="not_connected">Ingen enhed</string>
     <string name="live_tv">Live-TV</string>
     <string name="no_inputs">Ingen indgange fundet</string>

@@ -6,7 +6,6 @@
     <string name="settings">الإعدادات</string>
     <string name="choose_input">المدخلات</string>
     <string name="connected">متصل</string>
-    <string name="standby">في وضع الاستعداد</string>
     <string name="not_connected">لا يوجد جهاز</string>
     <string name="live_tv">البث المباشر</string>
     <string name="no_inputs">لم يتم العثور على مدخلات</string>

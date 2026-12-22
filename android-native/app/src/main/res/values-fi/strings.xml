@@ -6,7 +6,6 @@
     <string name="settings">Asetukset</string>
     <string name="choose_input">Lähteet</string>
     <string name="connected">Yhdistetty</string>
-    <string name="standby">Valmiustila</string>
     <string name="not_connected">Ei laitetta</string>
     <string name="live_tv">TV-kanavat</string>
     <string name="no_inputs">Lähteitä ei löytynyt</string>

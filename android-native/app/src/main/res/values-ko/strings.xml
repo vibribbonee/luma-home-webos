@@ -6,7 +6,6 @@
     <string name="settings">설정</string>
     <string name="choose_input">입력</string>
     <string name="connected">연결됨</string>
-    <string name="standby">대기</string>
     <string name="not_connected">기기 없음</string>
     <string name="live_tv">실시간 TV</string>
     <string name="no_inputs">입력 없음</string>

@@ -6,7 +6,6 @@
     <string name="settings">Cài đặt</string>
     <string name="choose_input">Nguồn vào</string>
     <string name="connected">Đã kết nối</string>
-    <string name="standby">Chờ</string>
     <string name="not_connected">Không có thiết bị</string>
     <string name="live_tv">Truyền hình</string>
     <string name="no_inputs">Không tìm thấy nguồn vào</string>

@@ -6,7 +6,6 @@
     <string name="settings">ตั้งค่า</string>
     <string name="choose_input">แหล่งสัญญาณ</string>
     <string name="connected">เชื่อมต่อแล้ว</string>
-    <string name="standby">สแตนด์บาย</string>
     <string name="not_connected">ไม่มีอุปกรณ์</string>
     <string name="live_tv">ทีวีสด</string>
     <string name="no_inputs">ไม่พบแหล่งสัญญาณ</string>

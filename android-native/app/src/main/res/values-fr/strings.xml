@@ -6,7 +6,6 @@
     <string name="settings">Paramètres</string>
     <string name="choose_input">Sources</string>
     <string name="connected">Connecté</string>
-    <string name="standby">En veille</string>
     <string name="not_connected">Aucun appareil</string>
     <string name="live_tv">TV en direct</string>
     <string name="no_inputs">Aucune source trouvée</string>

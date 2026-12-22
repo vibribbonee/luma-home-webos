@@ -22,14 +22,14 @@
 .lumax-style .control[aria-pressed=true] .state{color:#e6e7ee}
 .lumax-style .preview{box-shadow:none;background:#121319}
 .lumax-style #previewFallback{background:#1b1c22}
-.lumax-style .app-rail{background:#17171b;border:1px solid #ffffff25;border-radius:30px}
-.lumax-style .app-rail .apps{padding:14px 16px}
+
+
 .lumax-style .app .icon-wrap{border:1px solid #ffffff20;box-shadow:none}
 .lumax-style .app:focus{transform:none;background:transparent;outline:3px solid #fff;outline-offset:-3px}
 .lumax-style .app:focus .icon-wrap{box-shadow:none}
 .lumax-style button:focus,.lumax-style input:focus,.lumax-style select:focus{box-shadow:none}
-.lumax-style .rail-left{background:linear-gradient(90deg,#17171b,transparent)}
-.lumax-style .rail-right{background:linear-gradient(270deg,#17171b,transparent)}
+
+
 
 /* Layout shared with the native launcher: fixed clock and actions, then the
    focused title, a four-tile dock and the rest of the apps in a vertical grid. */
@@ -39,7 +39,7 @@
 .lumax-style .header-buttons{position:absolute;right:0;top:42px}
 .lumax-style .header-buttons button{height:64px;min-width:68px;border-radius:36px;font-size:24px;padding:0 24px}
 .lumax-style #lumaxControls{display:flex}
-.lumax-style #idleBtn,.lumax-style #classicDashboard,.lumax-style #classicApps,.lumax-style #home>footer{display:none}
+.lumax-style #home>footer{display:none}
 .lumax-style .hero{position:relative;z-index:1;pointer-events:none}
 #launcher{position:absolute;z-index:0;top:245px;right:110px;bottom:0;left:110px;overflow:hidden auto;
     padding:300px 14px 54px;scrollbar-width:none}

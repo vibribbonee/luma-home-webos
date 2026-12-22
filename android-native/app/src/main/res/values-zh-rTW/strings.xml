@@ -6,7 +6,6 @@
     <string name="settings">設定</string>
     <string name="choose_input">輸入來源</string>
     <string name="connected">已連線</string>
-    <string name="standby">待機</string>
     <string name="not_connected">未連接裝置</string>
     <string name="live_tv">電視直播</string>
     <string name="no_inputs">找不到輸入來源</string>
