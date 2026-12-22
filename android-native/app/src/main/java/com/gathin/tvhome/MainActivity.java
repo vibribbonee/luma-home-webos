@@ -180,6 +180,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private TextView greeting;
     private View clockBlock;
     private LumaHome luma;
+    private NightClock nightClock;
     private View btnInputs;
     /** config show_inputs_pill: false keeps the Inputs pill hidden even when the TV has inputs. */
     private boolean showInputsPill = true;
@@ -459,6 +460,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         homeAppKeys = RemoteKeys.parseAppKeys(cfg.appKeys);
         clockFormat = cfg.clockFormat;
         ClockFormat.apply(getWindow().getDecorView(), clockFormat);
+        nightClock = new NightClock(getWindow().getDecorView(), () -> luma == null ? SharedSettings.get(this).values() : luma.roomSettings());
         homeHoldAppKeys = RemoteKeys.parseHoldAppKeys(cfg.appKeys);
         appLibrarySelection = cfg.appLibrarySelection;
         libraryOkOpens = cfg.libraryOkOpens;
@@ -540,6 +542,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         clockRefresh = new ClockRefresh(clockBlock);
         greetingColor = greeting.getCurrentTextColor();
         if (!cfg.showGreeting) greeting.setVisibility(View.GONE);
+        // The greeting goes on top of the date beside the clock, not alone over it. Hebrew keeps it over the clock.
+        if (cfg.showGreeting && !getResources().getBoolean(R.bool.rtl_menu_bar)) moveGreetingBesideClock();
         // Keep the other header layouts as designed: their extra lines change the block's centre.
         if (!cfg.showGreeting && !cfg.dateBelowClock && !cfg.shamsiDate && !cfg.lunarDate
                 && !cfg.topMenu && !getResources().getBoolean(R.bool.rtl_menu_bar)) {
@@ -1097,6 +1101,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        nightClock.start();
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -1336,6 +1341,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onPause() {
         super.onPause();
+        nightClock.stop();
         luma.pause();
         resumed = false;
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
@@ -2419,6 +2425,28 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             textLp.gravity = ((TextView) text).getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK;
             text.setLayoutParams(textLp);
         }
+    }
+
+    /** Greeting over the date, right of the clock's divider, with both centred on the clock. */
+    private void moveGreetingBesideClock() {
+        ViewGroup column = (ViewGroup) findViewById(R.id.date).getParent();
+        ((ViewGroup) greeting.getParent()).removeView(greeting);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Math.round(3 * density);
+        column.addView(greeting, 0, lp);
+        LinearLayout clockRow = (LinearLayout) findViewById(R.id.clock).getParent();
+        clockRow.setBaselineAligned(false);
+        View divider = findViewById(R.id.clockDivider);
+        LinearLayout.LayoutParams dividerLp = (LinearLayout.LayoutParams) divider.getLayoutParams();
+        dividerLp.gravity = Gravity.CENTER_VERTICAL;
+        dividerLp.bottomMargin = 0;
+        dividerLp.height = Math.round(36 * density);
+        divider.setLayoutParams(dividerLp);
+        LinearLayout.LayoutParams columnLp = (LinearLayout.LayoutParams) ((View) column).getLayoutParams();
+        columnLp.gravity = Gravity.CENTER_VERTICAL;
+        columnLp.bottomMargin = 0;
+        ((View) column).setLayoutParams(columnLp);
     }
 
     /** Centre the one-row header when the greeting and extra date lines are absent (#2265). */

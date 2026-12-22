@@ -14,10 +14,12 @@ def write(name,value):
     with open(tmp,'w') as f:json.dump(value,f)
     os.chmod(tmp,384);os.rename(tmp,path)
 # Settings shared with LumaX (docs/direct-link.md); same list as app.js SHARED and SharedSettings.java.
-SHARED={'pins':list,'hidden_apps':list,'room':str,'temperature':str,'humidity':str,'co2':str,'controls':list,'tiles':dict,'tilesize':str,'columns':(2,3),'theme':str,'background':str,'hdmi1':str,'hdmi2':str,'idle':(0,60),'climate':bool,'home_swap':bool,'home_button':bool,'input_button_cycle':bool,'microphone':bool,'no_signal':bool,'screensaver':bool,'voice_mode':str,'voice_reply':bool,'voice_reply_speaker':str,'voice_reply_output':str,'voice_listen_seconds':(3,30),'voice_start_seconds':(3,20),'voice_silence_seconds':(.5,5),'reverse_light_keys':bool}
+SHARED={'pins':list,'hidden_apps':list,'room':str,'temperature':str,'humidity':str,'co2':str,'controls':list,'tiles':dict,'tilesize':str,'columns':(2,3),'theme':str,'background':str,'hdmi1':str,'hdmi2':str,'idle':(0,60),'climate':bool,'home_swap':bool,'home_button':bool,'input_button_cycle':bool,'microphone':bool,'no_signal':bool,'screensaver':bool,'voice_mode':str,'voice_reply':bool,'voice_reply_speaker':str,'voice_reply_output':str,'voice_listen_seconds':(3,30),'voice_start_seconds':(3,20),'voice_silence_seconds':(.5,5),'reverse_light_keys':bool,'night_clock':('off','late','bed'),'night_from':'time','night_to':'time'}
 def shared_ok(key,value):
     rule=SHARED[key]
     if rule is bool:return isinstance(value,bool)
+    if rule=='time':return isinstance(value,(str,unicode)) and re.match(r'^([01]\d|2[0-3]):[0-5]\d$',value) is not None
+    if isinstance(rule,tuple) and isinstance(rule[0],str):return value in rule
     if rule is str:return isinstance(value,(str,unicode)) and len(value)<=2048
     if rule is list:return isinstance(value,list) and len(value)<=200 and all(isinstance(x,(str,unicode)) and len(x)<160 for x in value)
     if rule is dict:return isinstance(value,dict) and len(value)<=200

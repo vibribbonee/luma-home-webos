@@ -17,8 +17,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('dev.lumax.nativepreview')
         minSdk 26
         targetSdk 34
-        versionCode 64
-        versionName '0.5.9-native-preview'
+        versionCode 65
+        versionName '0.5.10-native-preview'
     }
 
     signingConfigs {

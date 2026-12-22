@@ -313,6 +313,9 @@ final class LumaHome {
         if (changed) tilesChanged.run();
     }
 
+    /** The shared settings as this Streamer has them (Home Assistant's, with newer changes on top). */
+    JSONObject roomSettings() { return sharedSettings(); }
+
     private JSONObject sharedSettings() {
         JSONObject room = config.optJSONObject("settings");
         JSONObject merged = room == null ? json() : parse(room.toString());
@@ -660,6 +663,21 @@ final class LumaHome {
                     .setItems(labels, (d, which) -> saveLgSetting("idle", delays[which], this::showAppearance))
                     .setNegativeButton("Back", (d, b) -> showAppearance()));
         }));
+        String night = room.optString("night_clock", "off");
+        String[] nightModes = {"off", "late", "bed"}, nightLabels = {"Shows the time", "LA:TE", "Go to bed"};
+        int nightIndex = Math.max(0, java.util.Arrays.asList(nightModes).indexOf(night));
+        rows.add(new Row(0, "Night clock", nightLabels[nightIndex], () -> showSidePanel(LumaPanel.dialog(activity).setTitle("Night clock")
+                .setItems(nightLabels, (d, which) -> saveLgSetting("night_clock", nightModes[which], this::showAppearance))
+                .setNegativeButton("Back", (d, b) -> showAppearance()))));
+        if (nightIndex > 0) {
+            String[] halves = new String[48];
+            for (int i = 0; i < 48; i++) halves[i] = String.format(java.util.Locale.ROOT, "%02d:%02d", i / 2, i % 2 * 30);
+            for (String[] part : new String[][]{{"night_from", "Night clock from", "00:00"}, {"night_to", "Night clock until", "06:00"}}) {
+                rows.add(new Row(0, part[1], room.optString(part[0], part[2]), () -> showSidePanel(LumaPanel.dialog(activity).setTitle(part[1])
+                        .setItems(halves, (d, which) -> saveLgSetting(part[0], halves[which], this::showAppearance))
+                        .setNegativeButton("Back", (d, b) -> showAppearance()))));
+            }
+        }
         rows.add(new Row(0, "Room widgets", climate ? "Shown" : "Hidden", () -> saveLgSetting("climate", !climate, this::showAppearance)));
         showRows("Appearance", rows, this::showSettings);
     }

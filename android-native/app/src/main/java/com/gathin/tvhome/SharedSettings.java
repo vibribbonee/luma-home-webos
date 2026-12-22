@@ -31,7 +31,7 @@ final class SharedSettings {
             "background", "hdmi1", "hdmi2", "idle", "climate", "home_swap", "home_button", "input_button_cycle",
             "microphone", "no_signal", "screensaver", "voice_mode", "voice_reply", "voice_reply_speaker",
             "voice_reply_output", "voice_listen_seconds", "voice_start_seconds", "voice_silence_seconds",
-            "reverse_light_keys")));
+            "reverse_light_keys", "night_clock", "night_from", "night_to")));
 
     private static SharedSettings instance;
     private final SharedPreferences prefs;

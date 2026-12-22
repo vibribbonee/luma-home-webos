@@ -16,6 +16,9 @@ DEFAULTS['reverse_light_keys'] = None  # Preserve older Streamer-local preferenc
 DEFAULTS['voice_reply_speaker'] = ''
 DEFAULTS['voice_reply_output'] = 'tv_off'
 DEFAULTS['input_button_cycle'] = False
+DEFAULTS['night_clock'] = 'off'  # 'late' or 'bed': the clock says LA:TE or Go to bed between night_from and night_to
+DEFAULTS['night_from'] = '00:00'
+DEFAULTS['night_to'] = '06:00'
 PIN_MIGRATION={'ha:script.luma_launch_smarttube':'luma:app/smarttube','ha:script.luma_launch_jellyfin':'luma:app/jellyfin'}
 ENTITY_RE=re.compile(r'^[a-z_]+\.[a-z0-9_]+$')
 def settings(options):return deepcopy(DEFAULTS)|dict(options)
@@ -43,6 +46,8 @@ def validate_patch(patch):
             if key=='theme' and value not in THEMES:raise HomeAssistantError('Choose an available theme.')
             if key=='tilesize' and value not in ('Small','Compact','Standard','Large'):raise HomeAssistantError('Choose an available tile size.')
             if key=='voice_mode' and value not in ('hold','tap'):raise HomeAssistantError('Choose Hold or Tap to speak.')
+            if key=='night_clock' and value not in ('off','late','bed'):raise HomeAssistantError('Choose off, late or bed.')
+            if key in ('night_from','night_to') and not re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d',value):raise HomeAssistantError('Use a time such as 23:30.')
             if key=='voice_reply_output' and value not in ('tv_off','always'):
                 raise HomeAssistantError('Choose TV off only or Always.')
             if key=='voice_reply_speaker' and value and not (value.startswith('media_player.') and ENTITY_RE.fullmatch(value)):

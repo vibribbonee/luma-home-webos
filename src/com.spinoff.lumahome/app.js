@@ -12,7 +12,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  var cached={},times={},pending={};try{cached=JSON.parse(localStorage.getItem('luma-settings')||'{}');times=JSON.parse(localStorage.getItem('luma-settings-times')||'{}');pending=JSON.parse(localStorage.getItem('luma-settings-pending')||'{}');}catch(_){}
  // Settings the TV and LumaX on the Streamer share (docs/direct-link.md). Same list in LumaX's SharedSettings.java
  // and runtime-config.py; tests/test_shared_settings.py keeps the three in step. b: on/off, n: number, j: JSON.
- var SHARED={pins:'j',hidden_apps:'j',room:'s',temperature:'s',humidity:'s',co2:'s',controls:'j',tiles:'j',tilesize:'s',columns:'n',theme:'s',background:'s',hdmi1:'s',hdmi2:'s',idle:'n',climate:'b',home_swap:'b',home_button:'b',input_button_cycle:'b',microphone:'b',no_signal:'b',screensaver:'b',voice_mode:'s',voice_reply:'b',voice_reply_speaker:'s',voice_reply_output:'s',voice_listen_seconds:'n',voice_start_seconds:'n',voice_silence_seconds:'n',reverse_light_keys:'b'};
+ var SHARED={pins:'j',hidden_apps:'j',room:'s',temperature:'s',humidity:'s',co2:'s',controls:'j',tiles:'j',tilesize:'s',columns:'n',theme:'s',background:'s',hdmi1:'s',hdmi2:'s',idle:'n',climate:'b',home_swap:'b',home_button:'b',input_button_cycle:'b',microphone:'b',no_signal:'b',screensaver:'b',voice_mode:'s',voice_reply:'b',voice_reply_speaker:'s',voice_reply_output:'s',voice_listen_seconds:'n',voice_start_seconds:'n',voice_silence_seconds:'n',reverse_light_keys:'b',night_clock:'s',night_from:'s',night_to:'s'};
  var KINDS={lumax_enabled:'b',lumax_input:'n',notification_seconds:'n'};Object.keys(SHARED).forEach(function(k){KINDS[k]=SHARED[k];});
  var RUNTIME=['home_button','input_button_cycle','home_swap','microphone','no_signal','screensaver','voice_mode','voice_reply','voice_listen_seconds','voice_start_seconds','voice_silence_seconds'];
  var ha=new Luma.HA(null,changed,function(message){var s=$('haStatus');s.textContent=message;s.classList.toggle('ok',message==='Home Assistant connected');}),lastBackground=null,lastSaved='';
@@ -46,7 +46,10 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  function shareAll(){var v={},t={};Object.keys(SHARED).forEach(function(k){if(times[k]&&cached[k]!==undefined){v[k]=typed(k,cached[k]);t[k]=times[k];}});tellStreamer(v,t);}
  function saveItems(key,next){return save(key,next);}
  function pins(){return items('pins',boot.defaultPins);}
- function clock(){var saved={};try{saved=JSON.parse(localStorage.getItem('luma-clock')||'{}');}catch(_){}var zone=ha.timeZone||saved.zone,offset=ha.clockOffset===undefined?Number(saved.offset)||0:ha.clockOffset,now=new Date(Date.now()+offset),clockKey=Math.floor(now.getTime()/60000)+'|'+(zone||''),timeOptions={hour:'2-digit',minute:'2-digit'},dateOptions={weekday:'long',day:'numeric',month:'long'};if(clockKey===lastClockKey)return;lastClockKey=clockKey;if(zone){timeOptions.timeZone=zone;dateOptions.timeZone=zone;}var time=now.toLocaleTimeString('en-GB',timeOptions),date=now.toLocaleDateString('en-GB',dateOptions);var hour=parseInt(time,10);$('greeting').textContent=hour<5||hour>=22?'Good night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';$('clock').textContent=time;$('ambientClock').textContent=time;$('date').textContent=date;$('ambientDate').textContent=date;}
+ // Night clock: between two times the clock says LA:TE or Go to bed instead of the time.
+ function minutesOf(t){var m=/^(\d{1,2}):(\d{2})$/.exec(String(t||''));return m?Number(m[1])*60+Number(m[2]):-1;}
+ function nightClock(time){var mode=value('night_clock','off');if(mode!=='late'&&mode!=='bed')return time;var now=minutesOf(time),from=minutesOf(value('night_from','00:00')),to=minutesOf(value('night_to','06:00'));if(now<0||from<0||to<0||from===to)return time;var inside=from<to?now>=from&&now<to:now>=from||now<to;return inside?(mode==='late'?'LA:TE':'Go to bed'):time;}
+ function clock(){var saved={};try{saved=JSON.parse(localStorage.getItem('luma-clock')||'{}');}catch(_){}var zone=ha.timeZone||saved.zone,offset=ha.clockOffset===undefined?Number(saved.offset)||0:ha.clockOffset,now=new Date(Date.now()+offset),clockKey=Math.floor(now.getTime()/60000)+'|'+(zone||'')+'|'+value('night_clock','off')+value('night_from','00:00')+value('night_to','06:00'),timeOptions={hour:'2-digit',minute:'2-digit'},dateOptions={weekday:'long',day:'numeric',month:'long'};if(clockKey===lastClockKey)return;lastClockKey=clockKey;if(zone){timeOptions.timeZone=zone;dateOptions.timeZone=zone;}var time=now.toLocaleTimeString('en-GB',timeOptions),date=now.toLocaleDateString('en-GB',dateOptions);var hour=parseInt(time,10);$('greeting').textContent=hour<5||hour>=22?'Good night':hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';var shown=nightClock(time);$('clock').textContent=shown;$('ambientClock').textContent=shown;document.body.classList.toggle('night-clock',shown!==time);$('date').textContent=date;$('ambientDate').textContent=date;}
 
  // Scenes and scripts have no state worth showing (HA stores when they last ran); words read as words.
  function stateLabel(entity){var d=entity.split('.')[0],s=states[entity];if(/^(scene|script|button|input_button)$/.test(d))return '';if(isFinite(Number(s.state)))return sensor(entity);var t=String(s.state).replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1);}
@@ -281,6 +284,12 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
    root.appendChild(row('Backdrop',selection('theme',BACKDROPS.map(function(x){return {value:x,label:x};}))));
    root.appendChild(textField('background','Picture URL'));
    var idle=node('select');[0,1,2,5,10,15,30].forEach(function(v){var o=node('option','',v?v+' minutes':'Off');o.value=v;idle.appendChild(o);});idle.value=value('idle','2');idle.onchange=function(){save('idle',idle.value).catch(err);};root.appendChild(row('Idle clock',idle));
+   var nightMode=selection('night_clock',[{value:'off',label:'Shows the time'},{value:'late',label:'LA:TE'},{value:'bed',label:'Go to bed'}]);
+   // From and until show only while it is on: redraw, keeping focus here.
+   nightMode.onchange=function(){save('night_clock',nightMode.value).catch(err);renderSettings();var again=$('settingsContent').querySelector('select[data-setting=night_clock]');if(again)again.focus();};
+   root.appendChild(row('Night clock',nightMode));
+   if(value('night_clock','off')!=='off'){var halves=[];for(var m=0;m<1440;m+=30)halves.push({value:('0'+Math.floor(m/60)).slice(-2)+':'+(m%60?'30':'00'),label:('0'+Math.floor(m/60)).slice(-2)+':'+(m%60?'30':'00')});
+    root.appendChild(row('Night clock from',selection('night_from',halves)));root.appendChild(row('Night clock until',selection('night_to',halves)));}
    var climate=node('button','',value('climate','on')==='on'?'Shown':'Hidden');climate.onclick=function(){save('climate',value('climate','on')!=='on').then(refreshStates).catch(err);};root.appendChild(row('Room widgets',climate));
   }else if(settingsTab==='remote'){
    // The Home button reads the TV's own runtime settings, so they are the truth here: they work without
@@ -388,5 +397,5 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  loadCatalog();loadSoundbar();readShared().then(shareAll);
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.7.14',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.7.15',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

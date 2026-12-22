@@ -19,6 +19,7 @@ public class ClockActivity extends Activity {
 
 
     private ClockScene scene;
+    private NightClock night;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -29,6 +30,7 @@ public class ClockActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE);
         scene = new ClockScene(getWindow().getDecorView());
+        night = new NightClock(getWindow().getDecorView(), () -> SharedSettings.get(this).values());
         scene.useHomeWallpaper(this);
     }
 
@@ -36,11 +38,13 @@ public class ClockActivity extends Activity {
     protected void onResume() {
         super.onResume();
         scene.start();
+        night.start();
     }
 
     @Override
     protected void onPause() {
         scene.stop();
+        night.stop();
         super.onPause();
         finish();   // never left behind in the back stack
     }

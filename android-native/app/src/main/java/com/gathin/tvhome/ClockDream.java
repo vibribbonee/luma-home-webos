@@ -9,6 +9,7 @@ import android.service.dreams.DreamService;
 public class ClockDream extends DreamService {
 
     private ClockScene scene;
+    private NightClock night;
 
     @Override
     public void onAttachedToWindow() {
@@ -19,6 +20,7 @@ public class ClockDream extends DreamService {
         setContentView(R.layout.dream_clock);
         ClockFormat.apply(getWindow().getDecorView(), Config.load(this).clockFormat);
         scene = new ClockScene(getWindow().getDecorView());
+        night = new NightClock(getWindow().getDecorView(), () -> SharedSettings.get(this).values());
         scene.useHomeWallpaper(this);
     }
 
@@ -26,17 +28,20 @@ public class ClockDream extends DreamService {
     public void onDreamingStarted() {
         super.onDreamingStarted();
         scene.start();
+        night.start();
     }
 
     @Override
     public void onDreamingStopped() {
         scene.stop();
+        night.stop();
         super.onDreamingStopped();
     }
 
     @Override
     public void onDetachedFromWindow() {
         if (scene != null) scene.stop();
+        if (night != null) night.stop();
         super.onDetachedFromWindow();
     }
 }

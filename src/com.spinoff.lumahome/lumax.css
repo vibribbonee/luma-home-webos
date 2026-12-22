@@ -1,7 +1,7 @@
 /* The TV uses the same solid surfaces and focus treatment as the Streamer. */
 .hero{display:block}
-.hero .clock,.hero .date{display:inline-block;vertical-align:middle}
-.hero .date{margin:0 0 0 22px;padding-left:22px;border-left:1px solid #ffffff36}
+.hero .clock,.hero .date-block{display:inline-block;vertical-align:middle}
+.hero .date-block{margin:0 0 0 22px;padding-left:22px;border-left:1px solid #ffffff36}
 .room-readings{display:flex;align-items:center;margin-top:12px;color:#e6e7ee}
 .room-readings[hidden],.room-reading[hidden]{display:none}
 .room-reading{display:flex;align-items:center;font-size:23px;font-weight:400}
@@ -103,7 +103,7 @@
    artwork or blur behind it, so it stays cheap on older TVs. */
 #greeting{display:none}
 .lumax-style #roomName{display:none}
-.lumax-style #greeting{display:inline;letter-spacing:.2em}
+.lumax-style #greeting{display:block;margin-bottom:8px;font-size:19px;letter-spacing:.2em;color:#9a9ca5;text-transform:uppercase}
 /* Readable on bright wallpapers too. */
 .lumax-style header,.lumax-style .hero{text-shadow:0 1px 6px rgba(0,0,0,.55)}
 #launcherTitle{display:none}
