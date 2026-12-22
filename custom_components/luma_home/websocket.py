@@ -81,7 +81,7 @@ async def voice_config(hass,connection,msg):
     from homeassistant.components.assist_pipeline.select import get_chosen_pipeline
     try:
         tv=authorized(hass,connection,msg)
-        if msg['microphone']=='lg' and not tv.config['microphone']:raise HomeAssistantError('The HA microphone is disabled for this TV.')
+        if msg['microphone']=='lg' and not tv.config['microphone']:raise HomeAssistantError('The Home Assistant microphone is off for this TV.')
         pipeline=async_get_pipeline(hass,get_chosen_pipeline(hass,DOMAIN,tv.tv_id))
         device=tv.own_device()
         connection.send_result(msg['id'],{'pipeline':pipeline.id,'name':pipeline.name,'stt_engine':pipeline.stt_engine,'device_id':device.id if device else None,'voice_reply':tv.config['voice_reply'],'speaker_configured':bool(tv.config['voice_reply_speaker'])})

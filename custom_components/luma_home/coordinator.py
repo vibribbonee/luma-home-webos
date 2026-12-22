@@ -318,11 +318,11 @@ class LumaTV:
         return True
     async def launch_app(self,app):
         if self.streamer_only:
-            raise HomeAssistantError('Use Android TV Remote to launch Streamer apps from Home Assistant.')
+            raise HomeAssistantError('Open Streamer apps with the Android TV Remote integration.')
         cfg=self.config
         if app in ('smarttube','jellyfin'):
             if app=='jellyfin':
-                if not cfg['streamer_adb']:raise HomeAssistantError('Jellyfin requires Android Debug Bridge on this Streamer. Select its ADB media player in Luma Home settings.')
+                if not cfg['streamer_adb']:raise HomeAssistantError('Jellyfin needs ADB: pick the Streamer\'s ADB player in Luma Home settings.')
                 await self.hass.services.async_call('androidtv','adb_command',{'entity_id':cfg['streamer_adb'],'command':'am start -n org.jellyfin.androidtv/.startup.StartupActivity'},blocking=True)
             else:
                 if not cfg['streamer_remote']:raise HomeAssistantError('Choose the Google TV Streamer remote in Luma Home settings.')
