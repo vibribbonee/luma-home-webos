@@ -65,9 +65,9 @@
           "input_button_cycle": "Input button switches HDMI 1 / HDMI 2"
         },
         "data_description": {
-          "lumax_enabled": "The TV's Home shortcut opens LumaX, or the webOS launcher when the Streamer is off.",
+          "lumax_enabled": "Home opens LumaX, or webOS's launcher when the Streamer is off.",
           "lumax_input": "The HDMI port on the LG that the Google TV Streamer is plugged into.",
-          "controls": "Search for up to 200 entities. This shared list syncs to the TV and Streamer."
+          "controls": "Up to 200. Synced to the TV and Streamer."
         }
       },
       "streamer_options": {
@@ -80,7 +80,7 @@
           "voice_reply_speaker": "Optional Assist reply speaker"
         },
         "data_description": {
-          "controls": "Search for up to 200 entities. This shared list syncs to the TV and Streamer."
+          "controls": "Up to 200. Synced to the TV and Streamer."
         }
       }
     }

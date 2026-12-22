@@ -15,7 +15,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  var SHARED={pins:'j',hidden_apps:'j',room:'s',temperature:'s',humidity:'s',co2:'s',controls:'j',tiles:'j',tilesize:'s',columns:'n',theme:'s',background:'s',hdmi1:'s',hdmi2:'s',idle:'n',climate:'b',home_swap:'b',home_button:'b',input_button_cycle:'b',microphone:'b',no_signal:'b',screensaver:'b',voice_mode:'s',voice_reply:'b',voice_reply_speaker:'s',voice_reply_output:'s',voice_listen_seconds:'n',voice_start_seconds:'n',voice_silence_seconds:'n',reverse_light_keys:'b'};
  var KINDS={lumax_enabled:'b',lumax_input:'n',notification_seconds:'n'};Object.keys(SHARED).forEach(function(k){KINDS[k]=SHARED[k];});
  var RUNTIME=['home_button','input_button_cycle','home_swap','microphone','no_signal','screensaver','voice_mode','voice_reply','voice_listen_seconds','voice_start_seconds','voice_silence_seconds'];
- var ha=new Luma.HA(null,changed,function(message){$('haStatus').textContent=message;}),lastBackground=null,lastSaved='';
+ var ha=new Luma.HA(null,changed,function(message){var s=$('haStatus');s.textContent=message;s.classList.toggle('ok',message==='Home Assistant connected');}),lastBackground=null,lastSaved='';
  ha.watchFn=function(s){var ids=[],x=function(k){var v=s[H[k]];return v&&v.state;};Luma.fit(Luma.list(x('controls')||'[]'),x('tilesize'),Luma.parseMap(x('tiles')),x('columns'),Infinity).forEach(function(i){ids.push(i);});['temperature','humidity','co2'].forEach(function(k){var v=x(k);if(v)ids.push(v);});return ids;};
  function activate(){try{var system=window.PalmSystem||window.webOSSystem;if(system&&typeof system.activate==='function')system.activate();}catch(_){}}
  function delay(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
@@ -388,5 +388,5 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  loadCatalog();loadSoundbar();readShared().then(shareAll);
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.7.10',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:'0.7.11',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();
