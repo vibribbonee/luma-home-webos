@@ -2,7 +2,10 @@
 from __future__ import annotations
 import probatio as vol
 from homeassistant import config_entries
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er,selector
+
+OPTION_SECTIONS = ('look', 'voice', 'streamer')
 from .const import DOMAIN,DEFAULTS,THEMES,import_legacy,validate_patch
 
 
@@ -83,6 +86,14 @@ class LumaOptionsFlow(config_entries.OptionsFlow):
             return await self.async_step_streamer_options(user_input)
         sensors = {'temperature': 'temperature', 'humidity': 'humidity', 'co2': 'carbon_dioxide'}
         if user_input:
+            # Shown in sections, stored flat: nothing already set moves or resets.
+            flat = {}
+            for key, value in user_input.items():
+                if key in OPTION_SECTIONS and isinstance(value, dict):
+                    flat.update(value)
+                else:
+                    flat[key] = value
+            user_input = flat
             user_input['columns']=int(user_input.get('columns', self.config_entry.options.get('columns', 3)))
             user_input['lumax_input']=int(user_input.get('lumax_input', self.config_entry.options.get('lumax_input', 1)))
             user_input.setdefault('voice_reply_speaker', '')
@@ -90,27 +101,45 @@ class LumaOptionsFlow(config_entries.OptionsFlow):
                 user_input.setdefault(key, '')
             return self.async_create_entry(title='',data=dict(self.config_entry.options)|validate_patch(user_input))
         cfg=dict(DEFAULTS)|dict(self.config_entry.options)
-        schema=vol.Schema({vol.Optional('room',default=cfg['room']):str,vol.Optional('theme',default=cfg['theme']):selector.SelectSelector(selector.SelectSelectorConfig(options=THEMES)),vol.Optional('columns',default=str(cfg['columns'])):selector.SelectSelector(selector.SelectSelectorConfig(options=[{'value':'2','label':'2 small tiles across'},{'value':'3','label':'3 small tiles across'}])),vol.Optional('voice_mode',default=cfg['voice_mode']):selector.SelectSelector(selector.SelectSelectorConfig(options=[{'value':'hold','label':'Hold to speak'},{'value':'tap','label':'Tap to speak'}])),vol.Optional('voice_listen_seconds',default=cfg['voice_listen_seconds']):selector.NumberSelector(selector.NumberSelectorConfig(min=3,max=30,step=1,unit_of_measurement='s')),vol.Optional('voice_silence_seconds',default=cfg['voice_silence_seconds']):selector.NumberSelector(selector.NumberSelectorConfig(min=.5,max=5,step=.1,unit_of_measurement='s')),vol.Optional('voice_reply',default=cfg['voice_reply']):bool,vol.Optional('lumax_enabled',default=cfg['lumax_enabled']):bool,vol.Optional('lumax_input',default=str(cfg['lumax_input'])):vol.In(['1','2']),vol.Optional('streamer_remote',**({'default':cfg['streamer_remote']} if cfg['streamer_remote'] else {})):selector.EntitySelector(selector.EntitySelectorConfig(domain='remote',integration='androidtv_remote')),vol.Optional('streamer_adb',**({'default':cfg['streamer_adb']} if cfg['streamer_adb'] else {})):selector.EntitySelector(selector.EntitySelectorConfig(domain='media_player',integration='androidtv'))})
-        schema = schema.extend({
+
+        def pick(key, selector_):
+            return {vol.Optional(key, description={'suggested_value': cfg[key]} if cfg[key] else {}): selector_}
+
+        look = vol.Schema({
+            vol.Optional('room', default=cfg['room']): str,
+            vol.Optional('theme', default=cfg['theme']): selector.SelectSelector(selector.SelectSelectorConfig(options=THEMES)),
+            vol.Optional('columns', default=str(cfg['columns'])): selector.SelectSelector(selector.SelectSelectorConfig(options=[
+                {'value': '2', 'label': '2 small tiles across'}, {'value': '3', 'label': '3 small tiles across'}])),
             vol.Optional('controls', default=cfg['controls']): room_controls_selector(),
-            vol.Optional('voice_reply_speaker', description={'suggested_value': cfg['voice_reply_speaker']} if cfg['voice_reply_speaker'] else {}):
-                selector.EntitySelector(selector.EntitySelectorConfig(domain='media_player')),
-            vol.Optional('voice_reply_output', default=cfg['voice_reply_output']):
-                selector.SelectSelector(selector.SelectSelectorConfig(options=[
-                    {'value': 'tv_off', 'label': 'Only when TV is off'},
-                    {'value': 'always', 'label': 'Always'},
-                ])),
+            **{k: v for key, device_class in sensors.items() for k, v in pick(key, selector.EntitySelector(
+                selector.EntitySelectorConfig(filter=selector.EntityFilterSelectorConfig(domain='sensor', device_class=device_class)))).items()},
+        })
+        voice = vol.Schema({
+            vol.Optional('voice_mode', default=cfg['voice_mode']): selector.SelectSelector(selector.SelectSelectorConfig(options=[
+                {'value': 'hold', 'label': 'Hold to speak'}, {'value': 'tap', 'label': 'Tap to speak'}])),
+            vol.Optional('voice_listen_seconds', default=cfg['voice_listen_seconds']): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=3, max=30, step=1, unit_of_measurement='s')),
+            vol.Optional('voice_silence_seconds', default=cfg['voice_silence_seconds']): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=.5, max=5, step=.1, unit_of_measurement='s')),
+            vol.Optional('voice_reply', default=cfg['voice_reply']): bool,
+            **pick('voice_reply_speaker', selector.EntitySelector(selector.EntitySelectorConfig(domain='media_player'))),
+            vol.Optional('voice_reply_output', default=cfg['voice_reply_output']): selector.SelectSelector(selector.SelectSelectorConfig(options=[
+                {'value': 'tv_off', 'label': 'Only when TV is off'}, {'value': 'always', 'label': 'Always'}])),
+        })
+        streamer = vol.Schema({
+            vol.Optional('lumax_enabled', default=cfg['lumax_enabled']): bool,
+            vol.Optional('lumax_input', default=str(cfg['lumax_input'])): vol.In(['1', '2']),
+            **{vol.Optional('streamer_remote', **({'default': cfg['streamer_remote']} if cfg['streamer_remote'] else {})):
+                selector.EntitySelector(selector.EntitySelectorConfig(domain='remote', integration='androidtv_remote'))},
+            **{vol.Optional('streamer_adb', **({'default': cfg['streamer_adb']} if cfg['streamer_adb'] else {})):
+                selector.EntitySelector(selector.EntitySelectorConfig(domain='media_player', integration='androidtv'))},
+            vol.Optional('lumax_activity', default=cfg['lumax_activity']): streamer_launcher_selector(),
             vol.Optional('input_button_cycle', default=cfg['input_button_cycle']): bool,
         })
-        schema = schema.extend({
-            vol.Optional('lumax_activity', default=cfg['lumax_activity']): streamer_launcher_selector(),
-        })
-        schema = schema.extend({
-            vol.Optional(key, description={'suggested_value': cfg[key]} if cfg[key] else {}):
-                selector.EntitySelector(selector.EntitySelectorConfig(
-                    filter=selector.EntityFilterSelectorConfig(domain='sensor', device_class=device_class),
-                ))
-            for key, device_class in sensors.items()
+        schema = vol.Schema({
+            vol.Required('look'): section(look, {'collapsed': False}),
+            vol.Required('voice'): section(voice, {'collapsed': True}),
+            vol.Required('streamer'): section(streamer, {'collapsed': True}),
         })
         return self.async_show_form(step_id='init',data_schema=schema)
 

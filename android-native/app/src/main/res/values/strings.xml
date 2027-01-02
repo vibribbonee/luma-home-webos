@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Home</string>
-    <string name="lumax_settings">LumaX settings</string>
+    <string name="lumax_settings">Settings</string>
     <string name="lumax_room_controls">Room controls</string>
     <string name="lumax_cameras">Cameras</string>
     <string name="lumax_assist">Assist</string>
@@ -60,11 +60,11 @@
     <string name="vpn_off">VPN off</string>
     <string name="home_settings">Choose default home</string>
     <string name="home_settings_help">Pick your original home to stop using LumaX, or LumaX to switch back.</string>
-    <string name="launcher_settings">Launcher settings</string>
-    <string name="native_settings">Native settings</string>
+    <string name="launcher_settings">Layout and wallpaper</string>
+    <string name="native_settings">More TV settings</string>
     <string name="columns_label">Apps per row</string>
     <string name="rows_below_dock_label">Rows below dock</string>
-    <string name="dock_opacity_label">Dock band opacity</string>
+    <string name="dock_opacity_label">Dock background</string>
     <string name="wallpaper_label">Wallpaper</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="wallpaper_none">None</string>
@@ -78,11 +78,11 @@
     <string name="advanced_effects_warning">Lifted tiles, icon zoom and colour fades. Uses more memory.</string>
     <string name="follow_theme">Follow theme (reset on-TV choices)</string>
     <string name="follow_theme_hint">Use the theme\'s layout and motion. A new theme resets your choices here.</string>
-    <string name="tv_settings">TV system settings</string>
+    <string name="tv_settings">TV settings</string>
     <string name="quick_picture">Display</string>
     <string name="quick_network">Network</string>
     <string name="quick_apps">Apps</string>
-    <string name="quick_apps_hint">Re-enable</string>
+    <string name="quick_apps_hint">Turn disabled apps back on</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="enable">Enable</string>
@@ -92,21 +92,21 @@
     <string name="card_prompt_title">New card from %1$s</string>
     <string name="card_prompt_body">%1$s can show a card on your home screen. Keeping it hidden leaves the app\'s normal tile as it is.</string>
     <string name="card_prompt_names">The card is named \'%1$s\'. The app is \'%2$s\'.</string>
-    <string name="card_prompt_resigned">%1$s changed its signing key. Decide again for its card.</string>
+    <string name="card_prompt_resigned">%1$s was replaced by a different build. Decide again for its card.</string>
     <string name="card_prompt_relabelled">%1$s changed the name of its card since you decided. Decide again for it.</string>
-    <string name="card_prompt_hint">You can change this later: hold OK on Settings, then choose Module cards.</string>
+    <string name="card_prompt_hint">You can change this later: hold OK on Settings, then choose App cards.</string>
     <string name="card_prompt_identity">%1$s, key %2$s</string>
     <string name="card_keep_hidden">Keep hidden</string>
     <string name="card_show">Show card</string>
     <string name="card_not_saved">Couldn\'t save the choice</string>
-    <string name="module_cards">Module cards</string>
-    <string name="no_module_cards">No module cards installed</string>
+    <string name="module_cards">App cards</string>
+    <string name="no_module_cards">No app cards installed</string>
     <string name="card_app_name">App: %1$s</string>
     <string name="card_state_shown">Shown</string>
     <string name="card_state_over_limit">Shown, over the limit of 8</string>
     <string name="card_state_hidden">Hidden</string>
     <string name="card_state_new">New</string>
-    <string name="card_state_new_key">New key</string>
+    <string name="card_state_new_key">Changed app</string>
     <string name="card_state_new_label">New name</string>
     <string name="dock_edit">Edit dock</string>
     <!-- Settings menu: opens the system power menu (Restart on most TVs). -->

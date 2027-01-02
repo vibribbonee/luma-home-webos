@@ -103,7 +103,7 @@
   // Without Home Assistant the panel still switches inputs and homes; the Streamer apps need it.
   var ready=!!ha.ready,shown=ready||!!ha.cached;saveCache();
   root.querySelector('.quick-local-actions').hidden=!!lightPanel||(ready&&!!(ha.config&&ha.config.lumax_enabled));
-  root.querySelectorAll('.quick-streamer').forEach(function(b){b.hidden=!ready;});
+  var cfg=ha.config||{};root.querySelectorAll('.quick-streamer').forEach(function(b){b.hidden=!ready||!(b.dataset.app==='jellyfin'?cfg.streamer_adb:cfg.streamer_remote);});
   var ids=Luma.list(value('controls','[]')),container=root.querySelector('.quick-controls'),bookmark=LumaNav.bookmark(container);
   root.querySelector('.quick-empty').hidden=ids.length!==0||!shown;
   var signature=JSON.stringify([ids,ids.map(function(i){var q=ha.states[i];return !!(i.indexOf('light.')===0&&q&&(q.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';}));})]);if(container.dataset.ids!==signature){container.innerHTML='';container.dataset.ids=signature;ids.forEach(function(id){var b=el('div','quick-button');b.tabIndex=0;b.setAttribute('role','button');b.dataset.navCard='';b.appendChild(el('span','quick-name'));b.appendChild(el('span','quick-state'));b.onclick=function(e){if(e&&e.target.closest('input,label,.light-actions'))return;if(b.dataset.dim)selectLight(b,false);else toggleControl(b);};b.insertBefore(LumaIcons.icon(LumaIcons.control(id,ha.states[id])),b.firstChild);b.dataset.entity=id;var st=ha.states[id];if(id.indexOf('light.')===0&&st&&(st.attributes.supported_color_modes||[]).some(function(m){return m!=='onoff';})){b.dataset.dim='1';b.insertBefore(el('span','fill'),b.firstChild);b.addEventListener('wheel',function(e){e.preventDefault();dimBy(id,e.deltaY<0?10:-10);});}container.appendChild(b);});}
@@ -152,7 +152,7 @@
   var inputs=el('div','quick-inputs');inputs.dataset.navZone='quick-inputs';
   inputs.appendChild(button('HDMI 1',function(){launch('com.webos.app.hdmi1');},'monitor'));
   inputs.appendChild(button('HDMI 2',function(){launch('com.webos.app.hdmi2');},'monitor'));
-  [['SmartTube','smarttube'],['Jellyfin','jellyfin']].forEach(function(app){var b=button(app[0],function(){streamer(app[1]);},'play');b.className+=' quick-streamer';b.hidden=true;inputs.appendChild(b);});
+  [['SmartTube','smarttube'],['Jellyfin','jellyfin']].forEach(function(app){var b=button(app[0],function(){streamer(app[1]);},'play');b.className+=' quick-streamer';b.dataset.app=app[1];b.hidden=true;inputs.appendChild(b);});
   local.appendChild(inputs);
   var fullHome=button('Luma Home',function(){launch('com.spinoff.lumahome');},'house');
   var stockHome=button('LG Home',function(){launch('com.webos.app.home');},'external-link');
@@ -177,7 +177,7 @@
   }else{update();if(!ha.ready)ha.connect();}
   root.querySelector('button').focus();
  };
- window.lumaOverlayStatus=function(){return {version:'0.7.20',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
+ window.lumaOverlayStatus=function(){return {version:'0.7.21',quickOpen:!!window.lumaQuickOpen,visible:!document.hidden,haConnected:!!(ha&&ha.ready)};};window.closeLumaQuick=close;
  window.suspendLumaQuick=suspend;
  // A key from the Streamer's Google remote: through Home Assistant, or straight from LumaX over the TV's
  // own control channel for what plain remote buttons cannot say (long-press OK, close).

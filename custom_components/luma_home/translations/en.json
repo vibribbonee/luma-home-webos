@@ -21,7 +21,7 @@
       },
       "streamer": {
         "title": "Set up a LumaX Streamer",
-        "description": "The Android TV Remote entity. Then pick this room in LumaX.",
+        "description": "Pick the Streamer's remote from the Android TV Remote integration. Then pick this room in LumaX.",
         "data": {
           "streamer_remote": "Android TV Remote",
           "name": "Room name",
@@ -35,39 +35,63 @@
       "not_android_tv_remote": "Choose a remote from the Android TV Remote integration."
     },
     "abort": {
-      "already_configured": "This device is already configured."
+      "already_configured": "This device is already set up."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Luma preferences",
-        "description": "Also editable from the Luma Home dashboard card.",
-        "data": {
-          "room": "Room",
-          "theme": "Theme",
-          "columns": "Columns",
-          "voice_mode": "Voice mode",
-          "voice_listen_seconds": "Voice listen seconds",
-          "voice_silence_seconds": "Voice silence seconds",
-          "voice_reply": "Voice reply",
-          "streamer_remote": "Streamer remote",
-          "streamer_adb": "Streamer adb",
-          "lumax_enabled": "LumaX Home routing",
-          "lumax_activity": "Streamer launcher",
-          "temperature": "Temperature sensor",
-          "humidity": "Humidity sensor",
-          "co2": "Carbon dioxide sensor",
-          "lumax_input": "Streamer HDMI port",
-          "controls": "Room controls",
-          "voice_reply_speaker": "Optional Assist reply speaker",
-          "voice_reply_output": "Use reply speaker",
-          "input_button_cycle": "Input button switches HDMI 1 / HDMI 2"
-        },
-        "data_description": {
-          "lumax_enabled": "Home opens LumaX, or webOS's launcher when the Streamer is off.",
-          "lumax_input": "The HDMI port on the LG that the Google TV Streamer is plugged into.",
-          "controls": "Up to 200. Synced to the TV and Streamer."
+        "description": "Also on the Luma Home card.",
+        "sections": {
+          "look": {
+            "name": "Look and controls",
+            "data": {
+              "room": "Room name",
+              "theme": "Theme",
+              "columns": "Tile size",
+              "controls": "Room controls",
+              "temperature": "Temperature sensor",
+              "humidity": "Humidity sensor",
+              "co2": "CO₂ sensor"
+            },
+            "data_description": {
+              "controls": "Up to 200. The same on the TV and the Streamer.",
+              "temperature": "Shown in the corner. Empty: none."
+            }
+          },
+          "voice": {
+            "name": "Voice",
+            "data": {
+              "voice_mode": "Remote microphone",
+              "voice_listen_seconds": "Listen for at most",
+              "voice_silence_seconds": "Stop after silence",
+              "voice_reply": "Spoken replies",
+              "voice_reply_speaker": "Reply speaker",
+              "voice_reply_output": "Use the reply speaker"
+            },
+            "data_description": {
+              "voice_silence_seconds": "Tap to speak only.",
+              "voice_reply_speaker": "Optional. Empty: the TV."
+            }
+          },
+          "streamer": {
+            "name": "Google TV Streamer",
+            "data": {
+              "lumax_enabled": "Home button opens LumaX",
+              "lumax_input": "Streamer HDMI port",
+              "streamer_remote": "Streamer remote",
+              "streamer_adb": "Streamer ADB player",
+              "lumax_activity": "LumaX app",
+              "input_button_cycle": "Input button switches HDMI 1 / HDMI 2"
+            },
+            "data_description": {
+              "lumax_enabled": "When the Streamer is off, the TV's own home opens.",
+              "lumax_input": "The LG HDMI port the Streamer is plugged into.",
+              "streamer_remote": "From the Android TV Remote integration. Shows the SmartTube tile.",
+              "streamer_adb": "From the Android Debug Bridge integration. Shows the Jellyfin tile."
+            }
+          }
         }
       },
       "streamer_options": {

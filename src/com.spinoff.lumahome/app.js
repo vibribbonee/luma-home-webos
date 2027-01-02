@@ -4,6 +4,7 @@
 var TOGGLES=[['home_button','Home button shortcut'],['input_button_cycle','Input button switches HDMI'],['microphone','Home Assistant microphone'],['voice_reply','Spoken responses'],['no_signal','Home when HDMI has no signal'],['screensaver','Clock as screensaver']];
 var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora','Ember','Slate','Clear'];
  var $=function(id){return document.getElementById(id);};
+ var VERSION='0.7.21';
  var boot=window.LUMA_BOOTSTRAP, catalog=boot.catalog.slice(),states={},selectedInput='1',settingsTab='',lastActivity=Date.now(),previewTimer=0,toastTimer=0,pending=false;
  var H=boot.helpers, controlsSignature='',launcherSignature='',catalogRevision=0,previewEnabled=true,previewActive=false,handoff=false;
  var catalogArtwork, reportedSocket, loadingCatalog=false;
@@ -20,6 +21,8 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  function activate(){try{var system=window.PalmSystem||window.webOSSystem;if(system&&typeof system.activate==='function')system.activate();}catch(_){}}
  function delay(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
  catalog.push({id:'luma:app/smarttube',title:'SmartTube',icon:'',visible:true,system:false},{id:'luma:app/jellyfin',title:'Jellyfin (Google TV)',icon:'',visible:true,system:false});
+ // The Streamer tiles only once a Streamer is picked in Luma Home's settings (Jellyfin also needs its ADB player).
+ function streamerReady(id){var c=ha.config||{};return id==='luma:app/smarttube'?!!c.streamer_remote:id==='luma:app/jellyfin'?!!c.streamer_adb:true;}
  function value(key,fallback){var s=states[H[key]],v=cached[key]!==undefined&&cached[key]!=='unknown'&&cached[key]!=='unavailable'?cached[key]:s&&s.state!=='unknown'&&s.state!=='unavailable'?s.state:fallback;return (key==='hdmi1'||key==='hdmi2')&&!String(v||'').trim()?fallback:v;}
  function items(key,fallback){var s=value(key,JSON.stringify(fallback||[]));return Luma.list(s);}
  function say(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').hidden=true;},4500);}
@@ -66,7 +69,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
   var socket=ha.ws;
   if(!catalogArtwork||!ha.ready||!ha.entryId||socket===reportedSocket)return;
   reportedSocket=socket;
-  ha.report({catalog:catalog,version:'0.4.31',setup_complete:true}).then(function(){return catalogArtwork;}).then(function(icons){
+  ha.report({catalog:catalog,version:VERSION,setup_complete:true}).then(function(){return catalogArtwork;}).then(function(icons){
    if(ha.ws===socket&&ha.ready&&icons&&Object.keys(icons).length)return ha.report({catalog_artwork:icons});
   }).catch(function(){if(reportedSocket===socket)reportedSocket=null;});
  }
@@ -152,21 +155,21 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  function loadSoundbar(){Luma.exec('cat /var/lib/webosbrew/lumahome/soundbar.json 2>/dev/null || echo null').then(function(raw){var setup=null;try{setup=JSON.parse(raw);}catch(_){}soundbarSetup=setup&&Array.isArray(setup.inputs)?setup:null;renderApps();}).catch(function(){});}
  function soundbarTiles(){return soundbarSetup?soundbarSetup.inputs.filter(function(i){return i.shown!==false;}):[];}
  function renderApps(){
-  var key=JSON.stringify([catalogRevision,pins(),hiddenApps,value('hdmi1','HDMI 1'),value('hdmi2','HDMI 2'),soundbarSetup]);
+  var key=JSON.stringify([catalogRevision,streamerReady('luma:app/smarttube'),streamerReady('luma:app/jellyfin'),pins(),hiddenApps,value('hdmi1','HDMI 1'),value('hdmi2','HDMI 2'),soundbarSetup]);
   if(key===launcherSignature)return;
   launcherSignature=key;
   var behind=soundbarTiles();
   var entries=behind.map(function(i){return {id:'soundbar:'+i.source,title:i.name};}).concat(['1','2'].filter(function(input){return !behind.length||String(soundbarSetup.tv_input)!==input;}).map(function(input){return {id:'com.webos.app.hdmi'+input,input:input,title:value('hdmi'+input,'HDMI '+input)};}));
   var included={'com.webos.app.hdmi1':true,'com.webos.app.hdmi2':true,'com.spinoff.lumahome':true};
   catalog.forEach(function(item){
-   if(item.visible===false||included[item.id]||hiddenApps.indexOf(item.id)>=0)return;
+   if(item.visible===false||!streamerReady(item.id)||included[item.id]||hiddenApps.indexOf(item.id)>=0)return;
    included[item.id]=true;entries.push({id:item.id,title:item.title,icon:item.icon});
   });
   LumaLauncher.render(entries,pins(),function(id){launch(id).catch(err);});
  }
  function controlAction(id){
   var domain=id.split('.')[0],s=states[id];
-  if(!ha.ready||!s||s.state==='unavailable'||s.state==='unknown'){say('This entity is unavailable.');return;}
+  if(!ha.ready||!s||s.state==='unavailable'||s.state==='unknown'){say('That isn\'t responding right now.');return;}
   if(domain==='camera'){ha.service('luma_home','show_camera',null,{entry_id:ha.entryId,camera:id}).catch(err);return;}
   var service=['light','switch','input_boolean','fan'].indexOf(domain)>=0?(s.state==='on'?'turn_off':'turn_on'):
    domain==='climate'?(s.state==='off'?'turn_on':'turn_off'):
@@ -226,7 +229,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
    if(soundbarSetup){root.appendChild(row('TV input',node('span','','HDMI '+soundbarSetup.tv_input)));(soundbarSetup.inputs||[]).forEach(function(i){root.appendChild(row(i.name||i.source,node('span','',String(i.source||'').replace('HDMI_IN','HDMI '))));});}
    root.appendChild(node('p','settings-hint',soundbarSetup?'Change it in LumaX on the Streamer: Settings → Soundbar.':'Set it up in LumaX on the Streamer: Settings → Soundbar.'));
   }else if(settingsTab==='pins'){
-   var rows=node('div','rows');var chosen=pins();var candidates=catalog.filter(function(item){return !/^com\.webos\.app\.hdmi[12]$/.test(item.id);}).concat(['1','2'].map(function(input){return {id:'com.webos.app.hdmi'+input,title:value('hdmi'+input,'HDMI '+input),visible:true};}));var ordered=candidates.filter(function(a){return a.visible&&a.id!=='com.spinoff.lumahome'&&a.id!=='amazon.alexa.view'&&a.id!=='google.assistant.promo';}).sort(function(a,b){var aa=chosen.indexOf(a.id),bb=chosen.indexOf(b.id);return aa>=0&&bb>=0?aa-bb:aa>=0?-1:bb>=0?1:a.title.localeCompare(b.title);});
+   var rows=node('div','rows');var chosen=pins();var candidates=catalog.filter(function(item){return !/^com\.webos\.app\.hdmi[12]$/.test(item.id);}).concat(['1','2'].map(function(input){return {id:'com.webos.app.hdmi'+input,title:value('hdmi'+input,'HDMI '+input),visible:true};}));var ordered=candidates.filter(function(a){return a.visible&&streamerReady(a.id)&&a.id!=='com.spinoff.lumahome'&&a.id!=='amazon.alexa.view'&&a.id!=='google.assistant.promo';}).sort(function(a,b){var aa=chosen.indexOf(a.id),bb=chosen.indexOf(b.id);return aa>=0&&bb>=0?aa-bb:aa>=0?-1:bb>=0?1:a.title.localeCompare(b.title);});
    ordered.forEach(function (a) {
     var r = node('div', 'pin-row');
     var pinned = chosen.indexOf(a.id) >= 0;
@@ -313,7 +316,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
    root.appendChild(row('Assist reply speaker',selection('voice_reply_speaker',[{value:'',label:'Device audio (no external speaker)'}].concat(entityOptions(function(id,s){return id.indexOf('media_player.')===0&&s.attributes.device_class!=='tv';}).filter(function(o){return !!o.value;})))));
    root.appendChild(row('Use reply speaker',selection('voice_reply_output',[{value:'tv_off',label:'Only when TV is off'},{value:'always',label:'Always'}])));
    root.appendChild(row('Mic button',selection('voice_mode',[{value:'hold',label:'Hold to speak'},{value:'tap',label:'Tap to speak'}])));
-   [['voice_listen_seconds','Maximum listening time',3,30,1],['voice_start_seconds','Wait for speech',3,20,1],['voice_silence_seconds','Tap mode silence cutoff',.5,5,.1]].forEach(function(spec){var input=node('input');input.type='range';input.min=spec[2];input.max=spec[3];input.step=spec[4];input.value=value(spec[0],spec[2]);var text=node('span','',input.value+' s');var group=node('div','timing');group.appendChild(input);group.appendChild(text);input.oninput=function(){text.textContent=input.value+' s';};input.onchange=function(){save(spec[0],Number(input.value)).catch(err);};root.appendChild(row(spec[1],group));});
+   [['voice_listen_seconds','Maximum listening time',3,30,1],['voice_start_seconds','Wait for speech',3,20,1],['voice_silence_seconds','Stop after silence (tap mode)',.5,5,.1]].forEach(function(spec){var input=node('input');input.type='range';input.min=spec[2];input.max=spec[3];input.step=spec[4];input.value=value(spec[0],spec[2]);var text=node('span','',input.value+' s');var group=node('div','timing');group.appendChild(input);group.appendChild(text);input.oninput=function(){text.textContent=input.value+' s';};input.onchange=function(){save(spec[0],Number(input.value)).catch(err);};root.appendChild(row(spec[1],group));});
    TOGGLES.slice(0,4).forEach(function(spec){var toggle=node('button','',value(spec[0],'off')==='on'?'On':'Off');toggle.onclick=function(){save(spec[0],value(spec[0],'off')!=='on').then(function(){renderSettings();}).catch(err);};root.appendChild(row(spec[1],toggle));});
    }else if(settingsTab==='system'){
    root.appendChild(textField('hdmi1','HDMI 1 name'));root.appendChild(textField('hdmi2','HDMI 2 name'));
@@ -381,7 +384,7 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
   else if(action==='idle'){$('settings').hidden=true;ambient();}
   else if(action==='input'){$('settings').hidden=true;$('ambient').hidden=true;if(params.watch===true||String(params.watch).toLowerCase()==='true')launch('com.webos.app.hdmi'+input).catch(err);else{selectedInput=input;preview(input);}}
   else if(action==='app'){launch(params.app_id).catch(err);}
-  else if(action==='hook'||action==='voice'){var script=action==='hook'?'home-hook.sh':'voice-control.sh',on=String(params.state).toLowerCase()==='on';Luma.exec('/var/lib/webosbrew/lumahome/'+script+' '+(action==='hook'?(on?'enable':'stop'):(on?'enable':'disable'))).then(function(){say((action==='hook'?'Home button handler ':'Remote microphone ')+(on?'enabled':'disabled'));}).catch(err);}
+  else if(action==='hook'||action==='voice'){var script=action==='hook'?'home-hook.sh':'voice-control.sh',on=String(params.state).toLowerCase()==='on';Luma.exec('/var/lib/webosbrew/lumahome/'+script+' '+(action==='hook'?(on?'enable':'stop'):(on?'enable':'disable'))).then(function(){say((action==='hook'?'Home button shortcut ':'Remote microphone ')+(on?'on':'off'));}).catch(err);}
   else if(action==='home'){cancelAuto();$('settings').hidden=true;$('ambient').hidden=true;if(params.input)selectedInput=input;focusHome();}
   else return false;
   return true;
@@ -397,5 +400,5 @@ var BACKDROPS=['Twilight','Forest','Coast','Dunes','Alpine','Midnight','Aurora',
  loadCatalog();loadSoundbar();readShared().then(shareAll);
  setTimeout(function(){runAction(launchParams());},0);
  // Read-only runtime status for on-device inspection; never exposes credentials.
- window.lumaStatus=function(){return {version:'0.7.20',haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
+ window.lumaStatus=function(){return {version:VERSION,haConnected:ha.ready,stateCount:Object.keys(states).length,pins:pins(),input:selectedInput,video:{readyState:$('inputVideo').readyState,width:$('inputVideo').videoWidth,height:$('inputVideo').videoHeight,error:$('inputVideo').error&&$('inputVideo').error.code}};};
 })();

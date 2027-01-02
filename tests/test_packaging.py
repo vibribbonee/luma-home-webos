@@ -62,4 +62,9 @@ class VersionTest(unittest.TestCase):
         main = json.loads((root / 'com.spinoff.lumahome/appinfo.json').read_text())['version']
         self.assertEqual(json.loads((root / 'com.spinoff.lumahome.overlay/appinfo.json').read_text())['version'], main)
         for script in ('com.spinoff.lumahome/app.js', 'com.spinoff.lumahome.overlay/quick.js'):
-            self.assertEqual(re.findall(r"\{version:'([^']*)'", (root / script).read_text()), [main], script)
+            text = (root / script).read_text()
+            # Every version written out, in any form, is the app's version (a stale one
+            # reported the wrong version to Home Assistant once).
+            written = re.findall(r"version:'([^']*)'|VERSION='([^']*)'", text)
+            self.assertTrue(written, script)
+            self.assertEqual({a or b for a, b in written}, {main}, script)

@@ -56,3 +56,28 @@ async def test_add_a_streamer_without_a_tv(hass):
     assert result["title"] == "Streamer"
     assert result["data"]["streamer_only"] is True
     assert result["options"]["streamer_remote"] == remote.entity_id
+
+
+async def test_settings_in_sections_are_stored_as_before(hass):
+    """The settings page groups its fields; what is saved stays flat, so nothing resets."""
+    registry = er.async_get(hass)
+    tv = registry.async_get_or_create("media_player", "webostv", "tv-2")
+    result = await _start(hass, "webos")
+    with patch("custom_components.luma_home.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"tv_entity": tv.entity_id, "name": "Den"})
+    entry = hass.config_entries.async_get_entry(result["result"].entry_id)
+    with patch("custom_components.luma_home.async_setup_entry", return_value=True):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        assert result["step_id"] == "init"
+        assert [str(key) for key in result["data_schema"].schema] == ["look", "voice", "streamer"]
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {
+            "look": {"room": "Den", "columns": "2"},
+            "voice": {"voice_mode": "tap", "voice_silence_seconds": 1.5},
+            "streamer": {"lumax_input": "2"},
+        })
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    options = entry.options
+    assert options["columns"] == 2 and options["lumax_input"] == 2
+    assert options["voice_mode"] == "tap" and options["voice_silence_seconds"] == 1.5
+    assert "look" not in options and "voice" not in options
